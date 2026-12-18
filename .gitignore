@@ -1,0 +1,24 @@
+# Dependencias y compilados
+node_modules
+dist
+
+# Variables de entorno: nunca se versionan (solo .env.example, sin valores)
+.env
+.env.*
+!.env.example
+
+# Credenciales de los usuarios de ejemplo, generadas localmente por `pnpm db:seed`
+.credenciales-seed.local
+*.local
+
+# Archivos subidos / generados por la API (comprobantes, PDF, XML)
+erp_api/almacenamiento/
+
+# Logs
+*.log
+
+# Editor / sistema
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store

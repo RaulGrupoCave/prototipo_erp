@@ -1,0 +1,20 @@
+{
+  "name": "positronics_erp",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "dev:web": "pnpm --filter erp_prototipo dev",
+    "dev:api": "pnpm --filter erp_api dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r --if-present test",
+    "servicios:up": "docker compose up -d --wait",
+    "servicios:down": "docker compose down",
+    "db:migrate": "pnpm --filter erp_api db:migrate",
+    "db:seed": "pnpm --filter erp_api db:seed",
+    "db:reset": "pnpm --filter erp_api db:reset",
+    "db:docs": "pnpm --filter erp_api db:docs"
+  }
+}

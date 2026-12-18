@@ -1,0 +1,6 @@
+packages:
+  - erp_prototipo
+  - erp_api
+allowBuilds:
+  argon2: true
+  esbuild: true
