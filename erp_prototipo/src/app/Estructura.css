@@ -1,0 +1,158 @@
+/* Marco: barra lateral de tinta a la izquierda y la pantalla actual a la derecha. */
+.estructura {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  min-height: 100svh;
+}
+
+.barra {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  height: 100svh;
+  padding: 1.25rem 0 1.25rem;
+  background: var(--tinta);
+  color: var(--papel);
+}
+
+.barra__marca {
+  padding: 0 1.25rem;
+  font-family: var(--fuente-rotulo);
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.barra__marca span {
+  color: var(--etiqueta);
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.menu__enlace {
+  padding: 0.6rem 1.25rem;
+  border-left: 4px solid transparent;
+  color: #d6dcea;
+  text-decoration: none;
+}
+
+.menu__enlace:hover {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--papel);
+}
+
+/* La sección actual se marca como con resaltador: franja amarilla de etiqueta. */
+.menu__enlace--activo {
+  border-left-color: var(--etiqueta);
+  background: rgb(255 255 255 / 0.1);
+  color: var(--papel);
+  font-weight: 600;
+}
+
+.menu__enlace:focus-visible,
+.boton--sobre-tinta:focus-visible {
+  outline-color: var(--etiqueta);
+  outline-offset: -3px;
+}
+
+.barra__usuario {
+  padding: 1rem 1.25rem 0;
+  border-top: 1px solid rgb(255 255 255 / 0.18);
+}
+
+.barra__nombre {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.barra__roles {
+  margin-bottom: 0.8rem;
+  color: #b9c2d6;
+  font-size: 0.9rem;
+}
+
+.boton--sobre-tinta {
+  width: 100%;
+  border-color: rgb(255 255 255 / 0.45);
+  background: transparent;
+  color: var(--papel);
+}
+
+.boton--sobre-tinta:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.contenido {
+  min-width: 0;
+  padding: 2rem clamp(1rem, 3vw, 2.5rem) 3rem;
+}
+
+/* Pantallas angostas: la barra pasa arriba y el menú se desplaza en horizontal. */
+@media (max-width: 760px) {
+  .estructura {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .barra {
+    position: static;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    height: auto;
+    padding: 0.75rem 0 0;
+  }
+
+  .barra__marca {
+    padding: 0 1rem;
+  }
+
+  .barra__usuario {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0 1rem 0 0;
+    border-top: 0;
+  }
+
+  .barra__nombre,
+  .barra__roles {
+    display: none;
+  }
+
+  .boton--sobre-tinta {
+    min-height: 2.25rem;
+    width: auto;
+  }
+
+  .menu {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .menu__enlace {
+    padding: 0.7rem 1rem;
+    border-left: 0;
+    border-bottom: 4px solid transparent;
+    white-space: nowrap;
+  }
+
+  .menu__enlace--activo {
+    border-bottom-color: var(--etiqueta);
+  }
+
+  .contenido {
+    padding-top: 1.5rem;
+  }
+}

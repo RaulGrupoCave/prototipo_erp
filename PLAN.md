@@ -1,7 +1,7 @@
 # PLAN — Prototipo ERP Positronics
 
-> Estado: **v5 — APROBADO (2026-12-18).** ✅ Fases 1 y 2 terminadas. Siguiente: Fase 3.
-> Última actualización: 2026-12-18 — implementadas las Fases 1 y 2. Las decisiones técnicas tomadas al implementar están en `MEMORY.md` §3 (T1–T15).
+> Estado: **v5 — APROBADO (2026-12-18).** ✅ Fases 1, 2, 3 y 4 terminadas. Siguiente: Fase 5.
+> Última actualización: 2026-12-18 — implementada la Fase 4. Las decisiones técnicas tomadas al implementar están en `MEMORY.md` §3 (T1–T15), §3.1 (T16–T28) y §3.2 (T29–T43).
 > Documentos relacionados: [AGENTS.md](AGENTS.md) (reglas de trabajo) · [MEMORY.md](MEMORY.md) (registro de decisiones).
 
 ---
@@ -69,11 +69,11 @@
 | Elemento | Estado actual |
 |---|---|
 | Repositorio | `positronics_erp/` (rama `dev`) |
-| Front-end | `erp_prototipo/` — plantilla Vite 8 + React 19 + TypeScript 6, **pnpm**, ESLint. Solo el `App.tsx` de ejemplo + proxy `/api`. |
-| Back-end | `erp_api/` — Fastify + Kysely + PostgreSQL. Por ahora solo `GET /api/salud`, migraciones y seeds (Fases 1–2). |
+| Front-end | `erp_prototipo/` — Vite 8 + React 19 + TypeScript 6, **pnpm**, ESLint. `react-router` + `@tanstack/react-query`, CSS propio. Login, guardas de ruta, menú por permisos, Inicio y administración de usuarios (Fase 3); editor de cotización, detalle de cotización y de orden de pedido (Fase 4). |
+| Back-end | `erp_api/` — Fastify + Kysely + PostgreSQL. Migraciones y seeds (Fases 1–2); módulos `auth`, `usuarios`, `auditoria` (Fase 3); `sri`, `clientes`, `catalogo` (`CatalogoProvider` + `CatalogoLocal`), `cotizaciones` (crear, editar, aprobar, anular) y `ordenes` (consulta con líneas) (Fase 4). |
 | Base de datos | 36 tablas en `catalogo` y `erp`. Ver [erp_api/docs/base-de-datos.md](erp_api/docs/base-de-datos.md). |
-| Pruebas | Vitest en `erp_api/tests/` (estructura, reglas en BD y seeds). |
-| Router, estado, UI kit | **No existen** |
+| Pruebas | Vitest en `erp_api/tests/`: estructura, reglas en BD, seeds, autenticación, permisos por rol, usuarios, visibilidad, cálculo, identificación / SRI y cotizaciones (180 pruebas). |
+| UI kit | **No existe** (CSS propio; ver §5). |
 
 Se respeta la estructura del front (Vite + React + TS + pnpm) y se agrega el back-end como módulo hermano, sin tocar la configuración base salvo lo necesario (proxy a la API).
 
@@ -321,7 +321,7 @@ Restricciones: trigger `Σ cantidad ≤ 4` por `box_id`; `CHECK (descuento_porce
 ### Fase 0 — Decisiones previas (bloqueante)
 0.1 ✅ Preguntas 1–33 respondidas (sección 0). No quedan preguntas abiertas.
 0.2 ✅ Lista de dependencias (sección 5) aprobada junto con el plan.
-0.3 ⏳ Validar el servicio de consulta de RUC del SRI (disponibilidad, campos, límites). *El servicio público normalmente **no devuelve correo** → el vendedor lo ingresa (D8).* Pendiente; se necesita antes de la Fase 4.
+0.3 ⏳ Validar el servicio de consulta de RUC del SRI (disponibilidad, campos, límites). *El servicio público normalmente **no devuelve correo** → el vendedor lo ingresa (D8).* **Sigue pendiente:** el servicio no respondió desde el equipo de desarrollo (2026-12-18). La Fase 4 se entregó con el SRI de ejemplo (`SRI_MODO=mock`); el adaptador `real` está escrito pero sin probar contra el servicio.
 0.4 ✅ Plan aprobado (2026-12-18).
 
 ### Fase 1 — Infraestructura base ✅
@@ -340,14 +340,16 @@ Restricciones: trigger `Σ cantidad ≤ 4` por `box_id`; `CHECK (descuento_porce
 - Clientes de ejemplo (uno con descuento previo para probar la precarga).
 2.3 Diagrama ER + diccionario de datos.
 
-### Fase 3 — Autenticación y permisos
+### Fase 3 — Autenticación y permisos ✅
 3.1 Login / logout / refresh; hash Argon2id; bloqueo tras N intentos fallidos.
 3.2 Middleware por permiso (`requirePermission('despacho.aprobar')`) con **unión de permisos de todos los roles** del usuario.
 3.3 Filtro de visibilidad: el vendedor solo obtiene sus cotizaciones y órdenes (D21) — aplicado en el back-end.
 3.4 Front: login, guardas de ruta y menú según permisos.
 3.5 Admin: CRUD de usuarios con asignación de **varios roles**.
 
-### Fase 4 — Ventas: Cotización
+> Cómo quedó implementada (cookies, duración de la sesión, bloqueo y desbloqueo, usuarios que se desactivan en vez de borrarse): `MEMORY.md` §3.1 (T16–T28).
+
+### Fase 4 — Ventas: Cotización ✅
 4.1 Cliente: RUC/cédula (validación de dígito verificador) + botón **"Consultar SRI"** → autocompleta nombres, dirección, ciudad (y correo si existe).
 4.2 Datos del cliente **editables**; **correo obligatorio**; se marca si se corrigió lo del SRI.
 4.3 Cliente existente: cargar datos y **precargar el % de descuento de su última cotización aprobada** (D23).
@@ -360,6 +362,8 @@ Restricciones: trigger `Σ cantidad ≤ 4` por `box_id`; `CHECK (descuento_porce
 4.10 Descuento en % (0–100); desglose por línea y totales (sección 1.5) calculados en el back-end.
 4.11 Edición en `BORRADOR`: productos, boxes, cantidades, descuento y datos del cliente.
 4.12 **"Aprobar"** → transacción: revalida stock, copia precios y **costos**, crea Orden de pedido, guarda el % en el cliente, genera el PDF y encola los correos.
+
+> Cómo quedó implementada: `MEMORY.md` §3.2 (T29–T43). De 4.12, **generar el PDF y encolar los correos se hace en la Fase 5** (ahí se instalan `pdfkit` y `nodemailer`); al aprobar ya se crea la orden con sus líneas y el total esperado por proveedor. También se agregó **anular** un borrador (estado `COT_ANULADA` de §1.4).
 
 ### Fase 5 — Documentos, correos y notificaciones
 5.1 Generación de PDFs de la orden de pedido:
@@ -441,7 +445,8 @@ No se agregará ninguna librería de UI sin aprobación; por defecto CSS propio.
 **Ninguna.** Las preguntas 1–33 están respondidas (sección 0 y `MEMORY.md`). Si durante la implementación aparece un requisito no definido, se agrega aquí y se consulta antes de implementarlo.
 
 Pendientes que **no son preguntas** sino aprobaciones / insumos:
-- Confirmar los supuestos de implementación marcados **(confirmar)** en `MEMORY.md` §3 (estado `COT_APROBADA`, numeración que reinicia cada año, datos de ejemplo del catálogo).
+- Confirmar los supuestos de implementación marcados **(confirmar)** en `MEMORY.md` §3 (estado `COT_APROBADA`, numeración que reinicia cada año, datos de ejemplo del catálogo), §3.1 (bloqueo a los 5 intentos con desbloqueo por un Admin, sesión de 12 h, contraseñas definidas por el Admin, aspecto visual provisional) y §3.2 (el Admin edita y aprueba cotizaciones de cualquier vendedor; el vendedor puede corregir datos de un cliente ya registrado; si un precio cambió no se aprueba sin revisar; un borrador se puede guardar vacío).
+- Validar el servicio real del SRI (Fase 0.3) antes de usar `SRI_MODO=real`.
 - Formatos de los correos (el usuario los enviará; mientras tanto se usan plantillas provisionales).
 - Al pasar a producción: regla de partes de pago por tipo de cliente, servidor de correo real, ubicación definitiva del N.º de orden en la factura y conexión a la BD real del e-commerce.
 

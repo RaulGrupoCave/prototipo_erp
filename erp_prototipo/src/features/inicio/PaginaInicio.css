@@ -1,0 +1,100 @@
+/*
+ * Recorrido de un pedido: cinco pasos en fila, como las casillas de una guía de despacho.
+ * Los pasos que le tocan al usuario se marcan con el amarillo de etiqueta.
+ */
+.recorrido {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin: 0 0 2.5rem;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel);
+  overflow: hidden;
+}
+
+.paso {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem 1rem 1.1rem;
+  border-top: 6px solid transparent;
+  color: var(--tinta-suave);
+}
+
+.paso + .paso {
+  border-left: 1px solid var(--tinta);
+}
+
+.paso__numero {
+  font-family: var(--fuente-rotulo);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1;
+  color: #9aa4b6;
+}
+
+.paso__titulo {
+  font-size: 1.05rem;
+  color: var(--tinta);
+}
+
+.paso__detalle {
+  flex: 1;
+  font-size: 0.93rem;
+}
+
+.paso__rol {
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.paso--propio {
+  border-top-color: var(--etiqueta);
+  background: var(--etiqueta-suave);
+  color: var(--tinta);
+}
+
+.paso--propio .paso__numero {
+  color: var(--tinta);
+}
+
+.accesos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* En pantallas angostas los pasos se apilan: el orden se lee de arriba abajo. */
+@media (max-width: 900px) {
+  .recorrido {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .paso {
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr);
+    column-gap: 0.5rem;
+    border-top: 0;
+    border-left: 6px solid transparent;
+  }
+
+  .paso + .paso {
+    border-left: 6px solid transparent;
+    border-top: 1px solid var(--tinta);
+  }
+
+  .paso__numero {
+    grid-row: 1 / span 3;
+  }
+
+  .paso--propio,
+  .paso + .paso--propio {
+    border-left-color: var(--etiqueta);
+  }
+}

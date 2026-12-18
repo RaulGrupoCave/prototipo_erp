@@ -56,6 +56,35 @@ export async function uno<T extends pg.QueryResultRow>(
   return fila
 }
 
+/**
+ * Borra cotizaciones creadas por una prueba, con sus órdenes de pedido. Las líneas de
+ * una orden son inmutables en la base: solo aquí, y solo en la base de pruebas, se
+ * levanta ese candado para poder dejar todo como estaba.
+ */
+export async function borrarCotizaciones(ids: readonly number[]): Promise<void> {
+  if (ids.length === 0) return
+  const cliente = await obtenerPool().connect()
+  const ordenes = 'SELECT id FROM erp.ordenes_pedido WHERE cotizacion_id = ANY($1::bigint[])'
+  try {
+    await cliente.query('BEGIN')
+    await cliente.query('ALTER TABLE erp.orden_items DISABLE TRIGGER orden_items_inmutable')
+    await cliente.query('ALTER TABLE erp.orden_boxes DISABLE TRIGGER orden_boxes_inmutable')
+    await cliente.query(`DELETE FROM erp.orden_items WHERE orden_id IN (${ordenes})`, [ids])
+    await cliente.query(`DELETE FROM erp.orden_boxes WHERE orden_id IN (${ordenes})`, [ids])
+    await cliente.query(`DELETE FROM erp.orden_proveedor_documentos WHERE orden_id IN (${ordenes})`, [ids])
+    await cliente.query('DELETE FROM erp.ordenes_pedido WHERE cotizacion_id = ANY($1::bigint[])', [ids])
+    await cliente.query('DELETE FROM erp.cotizaciones WHERE id = ANY($1::bigint[])', [ids])
+    await cliente.query('ALTER TABLE erp.orden_items ENABLE TRIGGER orden_items_inmutable')
+    await cliente.query('ALTER TABLE erp.orden_boxes ENABLE TRIGGER orden_boxes_inmutable')
+    await cliente.query('COMMIT')
+  } catch (error) {
+    await cliente.query('ROLLBACK')
+    throw error
+  } finally {
+    cliente.release()
+  }
+}
+
 // ── Fábricas de datos para las pruebas ───────────────────────────────────────
 
 export async function idUsuario(cliente: pg.PoolClient, username: string): Promise<number> {
@@ -71,21 +100,21 @@ export async function idBodegaDefault(cliente: pg.PoolClient): Promise<number> {
 }
 
 /** Cotización en borrador con totales coherentes: 100.00 con IVA 15 % → base 86.96 + IVA 13.04. */
-export async function crearCotizacion(cliente: pg.PoolClient): Promise<number> {
+export async function crearCotizacion(cliente: pg.PoolClient, vendedor = 'vendedor1'): Promise<number> {
   const fila = await uno<{ id: number }>(
     cliente,
     `INSERT INTO erp.cotizaciones
        (numero, cliente_id, vendedor_id, iva_porcentaje, total_productos, descuento_total, base_imponible, iva_total, total_pagar)
      VALUES (erp.siguiente_numero('COT'), $1, $2, 15, 100.00, 0, 86.96, 13.04, 100.00)
      RETURNING id`,
-    [await idClienteDeEjemplo(cliente), await idUsuario(cliente, 'vendedor1')],
+    [await idClienteDeEjemplo(cliente), await idUsuario(cliente, vendedor)],
   )
   return fila.id
 }
 
 /** Aprueba una cotización nueva y crea su orden de pedido en OP_ENVIADA. */
-export async function crearOrden(cliente: pg.PoolClient): Promise<number> {
-  const cotizacionId = await crearCotizacion(cliente)
+export async function crearOrden(cliente: pg.PoolClient, vendedor = 'vendedor1'): Promise<number> {
+  const cotizacionId = await crearCotizacion(cliente, vendedor)
   await cliente.query(
     `UPDATE erp.cotizaciones SET estado = 'COT_APROBADA', aprobada_en = now() WHERE id = $1`,
     [cotizacionId],

@@ -1,0 +1,74 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link, useParams } from 'react-router'
+import { NoEncontrada } from '../../app/guardas.tsx'
+import { api, ErrorApi, mensajeDe } from '../../shared/api.ts'
+import { DetalleDocumento } from '../../shared/DetalleDocumento.tsx'
+import { estadoLegible, formatoFechaHora } from '../../shared/formato.ts'
+import type { DetalleOrden } from '../../shared/tipos.ts'
+import { useAvisoDeNavegacion } from '../../shared/useAvisoDeNavegacion.ts'
+import { puede, useUsuario } from '../auth/sesion.ts'
+
+/** `/ordenes/:id`: la orden de pedido con sus líneas (copia inmutable de la cotización aprobada). */
+export function PaginaOrden() {
+  const { id } = useParams()
+  const usuario = useUsuario()
+  const aviso = useAvisoDeNavegacion()
+
+  const consulta = useQuery({
+    queryKey: ['orden', Number(id)],
+    queryFn: async () => (await api<{ orden: DetalleOrden }>(`/ordenes/${id}`)).orden,
+  })
+
+  if (consulta.isPending) return <p role="status">Cargando…</p>
+  if (consulta.isError) {
+    // No existe o este usuario no puede verla: la API responde 404 en ambos casos.
+    if (consulta.error instanceof ErrorApi && consulta.error.estado === 404) return <NoEncontrada />
+    return (
+      <div className="mensaje mensaje--error" role="alert">
+        <p>{mensajeDe(consulta.error)}</p>
+        <button type="button" className="boton" onClick={() => void consulta.refetch()}>
+          Reintentar
+        </button>
+      </div>
+    )
+  }
+
+  const orden = consulta.data
+  const estado = estadoLegible(orden.estado)
+  // Bodega ve órdenes pero no cotizaciones: a ella no se le ofrece el enlace.
+  const veCotizaciones = puede(usuario, 'orden.ver_propias', 'orden.ver_todas')
+
+  return (
+    <>
+      <p className="miga">
+        <Link className="enlace" to="/ordenes">
+          ← Órdenes de pedido
+        </Link>
+      </p>
+      <header className="cabecera">
+        <h1>
+          Orden de pedido <span className="rotulo">{orden.numero}</span>{' '}
+          <span className={`etiqueta etiqueta--${estado.tono}`}>{estado.texto}</span>
+        </h1>
+        <p className="cabecera__nota">
+          Generada el {formatoFechaHora(orden.creadaEn)} · Vendedor: {orden.vendedor.nombre} · Cotización{' '}
+          {veCotizaciones ? (
+            <Link className="enlace rotulo" to={`/cotizaciones/${orden.cotizacion.id}`}>
+              {orden.cotizacion.numero}
+            </Link>
+          ) : (
+            <span className="rotulo">{orden.cotizacion.numero}</span>
+          )}
+        </p>
+      </header>
+
+      {aviso && (
+        <p className="mensaje mensaje--ok" role="status">
+          {aviso}
+        </p>
+      )}
+
+      <DetalleDocumento documento={orden} />
+    </>
+  )
+}

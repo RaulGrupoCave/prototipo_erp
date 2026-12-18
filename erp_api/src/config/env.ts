@@ -19,27 +19,59 @@ const texto = (porDefecto: string) => z.preprocess(vacioComoAusente, z.string().
 const puerto = (porDefecto: number) =>
   z.preprocess(vacioComoAusente, z.coerce.number().int().min(1).max(65535).default(porDefecto))
 
-const esquema = z.object({
-  NODE_ENV: z.preprocess(
-    vacioComoAusente,
-    z.enum(['development', 'test', 'production']).default('development'),
-  ),
-  API_HOST: texto('127.0.0.1'),
-  API_PORT: puerto(3001),
+const entero = (porDefecto: number, minimo: number, maximo: number) =>
+  z.preprocess(vacioComoAusente, z.coerce.number().int().min(minimo).max(maximo).default(porDefecto))
 
-  DB_HOST: texto('localhost'),
-  DB_PORT: puerto(5433),
-  DB_NAME: texto('positronics_erp'),
-  DB_USER: texto('positronics'),
-  DB_PASSWORD: z.string().min(1, 'DB_PASSWORD es obligatoria (defínela en el archivo .env)'),
+const esquema = z
+  .object({
+    NODE_ENV: z.preprocess(
+      vacioComoAusente,
+      z.enum(['development', 'test', 'production']).default('development'),
+    ),
+    API_HOST: texto('127.0.0.1'),
+    API_PORT: puerto(3001),
 
-  SMTP_HOST: texto('localhost'),
-  SMTP_PORT: puerto(3025),
-  IMAP_HOST: texto('localhost'),
-  IMAP_PORT: puerto(3143),
+    DB_HOST: texto('localhost'),
+    DB_PORT: puerto(5433),
+    DB_NAME: texto('positronics_erp'),
+    DB_USER: texto('positronics'),
+    DB_PASSWORD: z.string().min(1, 'DB_PASSWORD es obligatoria (defínela en el archivo .env)'),
 
-  SEED_PASSWORD_USUARIOS: z.preprocess(vacioComoAusente, z.string().min(8).optional()),
-})
+    SMTP_HOST: texto('localhost'),
+    SMTP_PORT: puerto(3025),
+    IMAP_HOST: texto('localhost'),
+    IMAP_PORT: puerto(3143),
+
+    // ── Autenticación (Fase 3) ──
+    /** Secreto con el que se firman los JWT de acceso. Obligatorio en producción. */
+    JWT_SECRET: z.preprocess(
+      vacioComoAusente,
+      z.string().min(32, 'JWT_SECRET debe tener al menos 32 caracteres').optional(),
+    ),
+    /** Vida del JWT de acceso, en minutos (corta: se renueva solo con el refresh token). */
+    AUTH_ACCESO_MINUTOS: entero(15, 1, 120),
+    /** Vida máxima de una sesión, en horas; después hay que volver a iniciar sesión. */
+    AUTH_SESION_HORAS: entero(12, 1, 720),
+    /** Intentos fallidos consecutivos que bloquean al usuario. */
+    AUTH_MAX_INTENTOS: entero(5, 1, 20),
+
+    // ── Consulta de RUC al SRI (Fase 4) ──
+    /** `mock` responde con datos de ejemplo; `real` llama al servicio público del SRI. */
+    SRI_MODO: z.preprocess(vacioComoAusente, z.enum(['mock', 'real']).default('mock')),
+    /** Dirección base del servicio del SRI (solo con `SRI_MODO=real`). */
+    SRI_URL_BASE: texto('https://srienlinea.sri.gob.ec/sri-catastro-sujeto-servicio-internet/rest'),
+    /** Segundos que se espera la respuesta del SRI antes de darlo por no disponible. */
+    SRI_TIMEOUT_SEGUNDOS: entero(8, 1, 60),
+    /** Minutos que se recuerda una respuesta del SRI para no repetir la consulta. */
+    SRI_CACHE_MINUTOS: entero(1440, 0, 43_200),
+
+    SEED_PASSWORD_USUARIOS: z.preprocess(vacioComoAusente, z.string().min(8).optional()),
+  })
+  .superRefine((valores, contexto) => {
+    if (valores.NODE_ENV === 'production' && !valores.JWT_SECRET) {
+      contexto.addIssue({ code: 'custom', path: ['JWT_SECRET'], message: 'JWT_SECRET es obligatoria en producción' })
+    }
+  })
 
 export type Env = z.infer<typeof esquema>
 

@@ -1,111 +1,632 @@
+/*
+ * Estilos base del ERP. CSS propio, sin librería de UI (PLAN §5).
+ *
+ * Lenguaje visual: el de una guía de despacho. Tinta azul marino sobre papel blanco,
+ * amarillo de etiqueta SOLO para marcar "esto te toca / aquí estás", y una letra tipo
+ * DIN (la de la señalética y las etiquetas de bodega) para títulos y números de documento.
+ * Fuentes del sistema: la aplicación no descarga nada de terceros.
+ */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  --tinta: #16213a;
+  --tinta-suave: #56627a;
+  --papel: #ffffff;
+  --fondo: #edf0f4;
+  --linea: #d3d9e3;
+  --etiqueta: #f2b705;
+  --etiqueta-suave: #fdf3cf;
+  --ok: #17794a;
+  --ok-suave: #e3f4ea;
+  --error: #b3261e;
+  --error-suave: #fbe9e7;
+  --foco: #2457d6;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --fuente: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --fuente-rotulo: Bahnschrift, 'DIN Alternate', 'Roboto Condensed', 'Arial Narrow', var(--fuente);
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  --radio: 6px;
+
+  color-scheme: light;
+  font: 15px/1.5 var(--fuente);
+  color: var(--tinta);
+  background: var(--fondo);
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
+  min-height: 100svh;
+}
+
+#root {
+  min-height: 100svh;
 }
 
 h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--fuente-rotulo);
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
+  font-size: 1.75rem;
 }
+
 h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
+  font-size: 1.2rem;
+  margin-bottom: 0.75rem;
 }
+
 p {
   margin: 0;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+/* Números de documento y nombres de usuario: letra de rótulo, cifras alineadas. */
+.rotulo {
+  font-family: var(--fuente-rotulo);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── Botones ─────────────────────────────────────────────────────────────── */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--tinta);
+  border-radius: var(--radio);
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.boton:hover:not(:disabled) {
+  background: var(--fondo);
+}
+
+.boton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.boton--principal {
+  background: var(--tinta);
+  color: var(--papel);
+}
+
+.boton--principal:hover:not(:disabled) {
+  background: #24345a;
+}
+
+.boton--chico {
+  min-height: 2rem;
+  padding: 0 0.7rem;
+  font-size: 0.9rem;
+}
+
+/* Acción que no se puede deshacer (anular). */
+.boton--peligro {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.boton--peligro:hover:not(:disabled) {
+  background: var(--error-suave);
+}
+
+.enlace {
+  color: var(--foco);
+  text-underline-offset: 0.15em;
+}
+
+.enlace:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Fila de botones de una sección. */
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.acciones--columna {
+  flex-direction: column;
+}
+
+/* ── Formularios ─────────────────────────────────────────────────────────── */
+.campo {
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.campo > label:not(.opcion),
+.campo > legend {
+  display: block;
+  padding: 0;
+  margin-bottom: 0.3rem;
+  font-weight: 600;
+}
+
+.campo input:not([type='checkbox']),
+.campo textarea,
+.entrada-numero {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0 0.7rem;
+  border: 1px solid #8b95a8;
+  border-radius: var(--radio);
+  background: var(--papel);
+  color: var(--tinta);
+  font: inherit;
+}
+
+.campo textarea {
+  padding: 0.5rem 0.7rem;
+  resize: vertical;
+}
+
+/* Cantidades y porcentajes: campo angosto con cifras alineadas. */
+.campo input.entrada-numero,
+.entrada-numero {
+  width: 5.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.campo input.entrada-numero--ancha {
+  width: 8rem;
+}
+
+.campo input[readonly] {
+  background: var(--fondo);
+  color: var(--tinta-suave);
+}
+
+.campo input[aria-invalid='true'],
+.campo textarea[aria-invalid='true'],
+.entrada-numero[aria-invalid='true'] {
+  border-color: var(--error);
+  box-shadow: inset 0 0 0 1px var(--error);
+}
+
+.campo__ayuda {
+  margin-top: 0.3rem;
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+}
+
+.campo__error {
+  margin-top: 0.3rem;
+  color: var(--error);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.campo--grupo .campo__ayuda {
+  margin: 0 0 0.4rem;
+}
+
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.opcion input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--tinta);
+}
+
+/* ── Mensajes ────────────────────────────────────────────────────────────── */
+.mensaje {
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  border-left: 4px solid;
+  border-radius: 0 var(--radio) var(--radio) 0;
+}
+
+.mensaje .boton {
+  margin-top: 0.6rem;
+}
+
+.mensaje--error {
+  border-color: var(--error);
+  background: var(--error-suave);
+  color: #7a1712;
+}
+
+.mensaje--ok {
+  border-color: var(--ok);
+  background: var(--ok-suave);
+  color: #0f5132;
+}
+
+.mensaje--neutro {
+  border-color: var(--tinta-suave);
+  background: var(--fondo);
+  color: var(--tinta);
+}
+
+.vacio {
+  padding: 2rem 1.25rem;
+  border: 1px dashed #9aa4b6;
+  border-radius: var(--radio);
+  color: var(--tinta-suave);
+}
+
+/* ── Cabecera de cada pantalla ───────────────────────────────────────────── */
+.cabecera {
+  margin-bottom: 1.5rem;
+}
+
+.cabecera__nota {
+  margin-top: 0.3rem;
+  color: var(--tinta-suave);
+  max-width: 68ch;
+}
+
+.cabecera h1 .etiqueta {
+  vertical-align: middle;
+  font-family: var(--fuente);
+}
+
+/* Enlace para volver al listado, encima del título. */
+.miga {
+  margin-bottom: 0.6rem;
+  font-size: 0.95rem;
+}
+
+.cabecera--con-accion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* ── Tablas ──────────────────────────────────────────────────────────────── */
+.tabla-contenedor {
+  overflow-x: auto;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--papel);
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.tabla th,
+.tabla td {
+  padding: 0.7rem 0.9rem;
+  vertical-align: top;
+}
+
+.tabla thead th {
+  border-bottom: 2px solid var(--tinta);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--tinta-suave);
+  white-space: nowrap;
+}
+
+.tabla tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tabla tbody tr + tr > * {
+  border-top: 1px solid var(--linea);
+}
+
+.tabla__numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tabla__secundario {
+  display: block;
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.tabla__acciones {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.tabla__acciones .boton + .boton {
+  margin-left: 0.4rem;
+}
+
+/* Tabla dentro de otro bloque (contenido de una Posi Box): sin marco propio. */
+.tabla--compacta th,
+.tabla--compacta td {
+  padding: 0.45rem 0.6rem;
+}
+
+/* Celda de encabezado de fila con texto largo: puede partirse en varias líneas. */
+.tabla tbody th.tabla__texto,
+.tabla--compacta tbody th {
+  white-space: normal;
+  min-width: 9rem;
+}
+
+.tabla--compacta tbody th {
+  min-width: 7rem;
+}
+
+.tabla__vacia {
+  color: var(--tinta-suave);
+}
+
+.lista-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-roles li {
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+/* Estado de un documento o de un usuario. El color acompaña al texto, no lo reemplaza. */
+.etiqueta {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 3px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.etiqueta--neutro {
+  background: var(--fondo);
+  color: var(--tinta);
+}
+
+.etiqueta--aviso {
+  background: var(--etiqueta-suave);
+  color: #5c4500;
+}
+
+.etiqueta--ok {
+  background: var(--ok-suave);
+  color: #0f5132;
+}
+
+.etiqueta--error {
+  background: var(--error-suave);
+  color: #7a1712;
+}
+
+/* ── Ventana modal ───────────────────────────────────────────────────────── */
+.dialogo {
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: calc(100svh - 2rem);
+  padding: 1.5rem;
+  border: 0;
+  border-top: 6px solid var(--etiqueta);
+  border-radius: var(--radio);
+  background: var(--papel);
+  color: var(--tinta);
+  box-shadow: 0 18px 50px rgb(22 33 58 / 0.35);
+}
+
+.dialogo::backdrop {
+  background: rgb(22 33 58 / 0.55);
+}
+
+.dialogo__titulo {
+  font-size: 1.35rem;
+  margin-bottom: 1.1rem;
+}
+
+.dialogo__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+}
+
+/* ── Pantallas a página completa (espera, error de arranque) y avisos ────── */
+.pantalla-centrada {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.pantalla-centrada h1 {
+  margin-bottom: 0.5rem;
+}
+
+.pantalla-centrada .boton {
+  margin-top: 1rem;
+}
+
+.aviso-pagina {
+  max-width: 34rem;
+}
+
+.aviso-pagina p {
+  margin: 0.5rem 0 1.25rem;
+  color: var(--tinta-suave);
+}
+
+/* ── Documento (cotización u orden): contenido a la izquierda, totales a la derecha ── */
+.documento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 19rem;
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.documento__principal {
+  display: grid;
+  /* minmax(0, …): una tabla ancha se desplaza dentro de su bloque, no ensancha la columna. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.documento__lateral {
+  position: sticky;
+  top: 1rem;
+}
+
+.documento__observacion {
+  margin-top: 1rem;
+}
+
+@media (max-width: 1000px) {
+  .documento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .documento__lateral {
+    position: static;
+  }
+}
+
+/* Bloque de una pantalla: hoja de papel sobre el fondo. */
+.panel {
+  padding: 1.25rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--papel);
+}
+
+.panel > .mensaje:last-child,
+.panel > .campo:last-child {
+  margin-bottom: 0;
+}
+
+.panel__nota {
+  margin: -0.4rem 0 1rem;
+}
+
+.rejilla {
+  display: grid;
+  gap: 0 1rem;
+}
+
+.rejilla--2 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.rejilla--3 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+
+/* Ficha de datos de solo lectura: etiqueta arriba, valor abajo. */
+.ficha {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.9rem 1.5rem;
+  margin: 0;
+}
+
+.ficha dt {
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+}
+
+.ficha dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Desglose de totales: una fila por concepto, el total a pagar subrayado como en una guía. */
+.totales {
+  margin: 0 0 0.6rem;
+}
+
+.totales > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0;
+}
+
+.totales dt {
+  color: var(--tinta-suave);
+}
+
+.totales dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.totales .totales__pagar {
+  margin-top: 0.4rem;
+  padding-top: 0.6rem;
+  border-top: 2px solid var(--tinta);
+  font-family: var(--fuente-rotulo);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.totales .totales__pagar dt {
+  color: var(--tinta);
+}
+
+.lista-simple {
+  margin: 0.3rem 0 0;
+  padding-left: 1.1rem;
+}
+
+/* Lo que lleva dentro cada Posi Box. */
+.contenido-box {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+  font-weight: 400;
 }

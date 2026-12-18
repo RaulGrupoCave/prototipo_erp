@@ -9,5 +9,7 @@ if (existsSync(archivoEnv)) process.loadEnvFile(archivoEnv)
 const base = process.env.DB_NAME || 'positronics_erp'
 process.env.DB_NAME = base.endsWith('_test') ? base : `${base}_test`
 process.env.NODE_ENV = 'test'
+// Las pruebas nunca salen a internet: el SRI siempre es el de ejemplo.
+process.env.SRI_MODO = 'mock'
 // Las pruebas nunca usan una contraseña fija para los usuarios de ejemplo.
 delete process.env.SEED_PASSWORD_USUARIOS

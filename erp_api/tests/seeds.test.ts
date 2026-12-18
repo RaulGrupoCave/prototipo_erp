@@ -32,7 +32,7 @@ describe('Datos de ejemplo', () => {
     expect(await contar('erp.roles')).toBe(5)
     expect(await contar('erp.usuarios')).toBe(USUARIOS.length)
     expect(await contar('catalogo.proveedores')).toBe(4)
-    expect(await contar('catalogo.productos')).toBe(20)
+    expect(await contar('catalogo.productos')).toBe(25)
     expect(await contar('catalogo.posi_box_preestablecidas')).toBe(3)
     expect(await contar('erp.clientes')).toBe(3)
   })

@@ -19,7 +19,7 @@ export const ROLES: { codigo: CodigoRol; nombre: string }[] = [
  * Matriz de permisos (PLAN §2). ADMIN recibe todos los permisos.
  * La visibilidad de órdenes se expresa con tres permisos; la API usa el más amplio que tenga el usuario.
  */
-export const PERMISOS: { codigo: string; descripcion: string; roles: CodigoRol[] }[] = [
+export const PERMISOS = [
   { codigo: 'usuarios.gestionar', descripcion: 'Gestionar usuarios y sus roles', roles: [] },
   {
     codigo: 'maestros.gestionar',
@@ -72,7 +72,10 @@ export const PERMISOS: { codigo: string; descripcion: string; roles: CodigoRol[]
     descripcion: 'Recibir notificaciones dentro de la aplicación',
     roles: ['VENDEDOR', 'CONTABILIDAD', 'FINANZAS', 'BODEGA'],
   },
-]
+] as const satisfies readonly { codigo: string; descripcion: string; roles: readonly CodigoRol[] }[]
+
+/** Códigos de permiso que la API verifica (los mismos de la tabla `erp.permisos`). */
+export type CodigoPermiso = (typeof PERMISOS)[number]['codigo']
 
 /** Dominio de los correos de los usuarios de ejemplo (GreenMail acepta cualquier dominio). */
 const DOMINIO_USUARIOS = 'positronics.test'
@@ -197,6 +200,18 @@ export const PRODUCTOS: {
   { sku: 'FUN-001', nombre: 'Funda protectora universal', descripcion: 'Silicona', precio_venta: '7.90', costo_proveedor: '3.30', stock: 0, proveedor_ruc: '0199900048001' },
   { sku: 'MOU-001', nombre: 'Mouse inalámbrico', descripcion: 'Receptor USB', precio_venta: '15.90', costo_proveedor: '9.40', stock: 65, proveedor_ruc: '0199900048001' },
   { sku: 'TEC-001', nombre: 'Teclado Bluetooth compacto', descripcion: 'Distribución en español', precio_venta: '32.90', costo_proveedor: '21.00', stock: 22, proveedor_ruc: '0199900048001' },
+  // Productos tomados del sitio positronics.com.ec (una categoría cada uno). Precios de venta del sitio;
+  // costos, stock y proveedor son inventados para el prototipo.
+  // Categoría: Celulares
+  { sku: 'CEL-001', nombre: 'Teléfono Xiaomi Note 17 Pro 5G 6+256GB negro', descripcion: 'Celulares', precio_venta: '485.99', costo_proveedor: '410.00', stock: 12, proveedor_ruc: '1799900013001' },
+  // Categoría: Audio
+  { sku: 'AUD-003', nombre: 'Audífonos Xiaomi Redmi Buds 8 Lite blanco', descripcion: 'Audio', precio_venta: '33.99', costo_proveedor: '24.50', stock: 45, proveedor_ruc: '1799900013001' },
+  // Categoría: Electrodomésticos
+  { sku: 'ELE-001', nombre: 'Freidora de aire Xiaomi Dual Zone 12 L negro', descripcion: 'Electrodomésticos', precio_venta: '257.99', costo_proveedor: '205.00', stock: 8, proveedor_ruc: '1799900021001' },
+  // Categoría: Bicicletas
+  { sku: 'BIC-001', nombre: 'Bicicleta aro 26 aluminio azul Maxspeed MAXSP005A', descripcion: 'Bicicletas', precio_venta: '219.99', costo_proveedor: '168.00', stock: 6, proveedor_ruc: '0999900038001' },
+  // Categoría: Hogar y Lifestyles
+  { sku: 'HOG-001', nombre: 'Termo Cubitt 24 oz', descripcion: 'Hogar y Lifestyles', precio_venta: '25.00', costo_proveedor: '15.50', stock: 80, proveedor_ruc: '0199900048001' },
 ]
 
 /** Posi Box preestablecidas: contenido y precio fijos; máximo 4 unidades cada una. */
