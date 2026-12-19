@@ -114,6 +114,7 @@ export function contextoDeOrden(db: Db, ordenId: number) {
       'v.nombre as vendedor_nombre',
       'b.nombre as bodega_nombre',
       'e.nombre as encargado_nombre',
+      'e.email as encargado_email',
     ])
     .where('o.id', '=', ordenId)
     .executeTakeFirst()

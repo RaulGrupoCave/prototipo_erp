@@ -60,6 +60,8 @@ const esquema = z
     // ── Archivos (Fase 5) ──
     /** Carpeta donde se guardan los PDF y archivos subidos; relativa a `erp_api/` si no es absoluta. */
     ALMACENAMIENTO_DIR: texto('almacenamiento'),
+    /** Tamaño máximo, en MB, de un archivo subido (comprobantes de pago, Fase 7). */
+    ARCHIVO_MAX_MB: entero(5, 1, 25),
 
     // ── Autenticación (Fase 3) ──
     /** Secreto con el que se firman los JWT de acceso. Obligatorio en producción. */

@@ -9,7 +9,9 @@ import type { DetalleOrden } from '../../shared/tipos.ts'
 import { useAvisoDeNavegacion } from '../../shared/useAvisoDeNavegacion.ts'
 import { puede, useUsuario } from '../auth/sesion.ts'
 import { rutaDeRegistro } from '../contabilidad/contabilidad.ts'
+import { rutaDePagos } from '../finanzas/finanzas.ts'
 import { CorreosOrden } from './CorreosOrden.tsx'
+import { PagosOrden } from './PagosOrden.tsx'
 import { RegistroOrden } from './RegistroOrden.tsx'
 
 /** `/ordenes/:id`: la orden de pedido con sus líneas (copia inmutable de la cotización aprobada). */
@@ -73,6 +75,11 @@ export function PaginaOrden() {
               Registrar cliente
             </Link>
           )}
+          {orden.puedeGestionarPagos && (
+            <Link className="boton boton--principal" to={rutaDePagos(orden.id)}>
+              Pagos y despacho
+            </Link>
+          )}
           <BotonDescarga ruta={`/ordenes/${orden.id}/pdf`}>Descargar PDF</BotonDescarga>
         </div>
       </header>
@@ -88,6 +95,12 @@ export function PaginaOrden() {
       {orden.registro && (
         <div className="documento__siguiente">
           <RegistroOrden registro={orden.registro} />
+        </div>
+      )}
+
+      {orden.finanzas && (
+        <div className="documento__siguiente">
+          <PagosOrden finanzas={orden.finanzas} totalPagar={orden.totales.totalPagar} />
         </div>
       )}
 

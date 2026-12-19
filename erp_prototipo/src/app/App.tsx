@@ -6,6 +6,8 @@ import { PaginaContabilidad } from '../features/contabilidad/PaginaContabilidad.
 import { PaginaRegistroCliente } from '../features/contabilidad/PaginaRegistroCliente.tsx'
 import { PaginaCotizacion, PaginaCotizacionNueva } from '../features/cotizaciones/PaginaCotizacion.tsx'
 import { PaginaCotizaciones } from '../features/cotizaciones/PaginaCotizaciones.tsx'
+import { PaginaFinanzas } from '../features/finanzas/PaginaFinanzas.tsx'
+import { PaginaPagosOrden } from '../features/finanzas/PaginaPagosOrden.tsx'
 import { PaginaInicio } from '../features/inicio/PaginaInicio.tsx'
 import { RUTA_NOTIFICACIONES } from '../features/notificaciones/notificaciones.ts'
 import { PaginaNotificaciones } from '../features/notificaciones/PaginaNotificaciones.tsx'
@@ -87,6 +89,22 @@ const rutas = createBrowserRouter([
             element: (
               <RequierePermiso algunoDe={SECCIONES.contabilidad.permisos}>
                 <PaginaRegistroCliente />
+              </RequierePermiso>
+            ),
+          },
+          {
+            path: SECCIONES.finanzas.ruta,
+            element: (
+              <RequierePermiso algunoDe={SECCIONES.finanzas.permisos}>
+                <PaginaFinanzas />
+              </RequierePermiso>
+            ),
+          },
+          {
+            path: `${SECCIONES.finanzas.ruta}/ordenes/:id`,
+            element: (
+              <RequierePermiso algunoDe={SECCIONES.finanzas.permisos}>
+                <PaginaPagosOrden />
               </RequierePermiso>
             ),
           },

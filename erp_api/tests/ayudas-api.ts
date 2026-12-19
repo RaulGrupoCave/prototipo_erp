@@ -114,6 +114,51 @@ export function pedir(
   })
 }
 
+export interface ArchivoDePrueba {
+  nombre: string
+  /** Tipo que DECLARA el navegador; la API no se fía de él. */
+  mime: string
+  contenido: Buffer
+}
+
+/**
+ * Petición con un formulario `multipart/form-data`, como la envía el navegador al subir
+ * un archivo: los campos de texto y, si se indica, el archivo en el campo `campoArchivo`.
+ */
+export function pedirConArchivo(
+  app: FastifyInstance,
+  cookies: Cookies | null,
+  url: string,
+  campos: Record<string, string>,
+  archivo?: ArchivoDePrueba | null,
+  campoArchivo = 'comprobante',
+) {
+  const limite = `----prueba${randomBytes(8).toString('hex')}`
+  const partes: Buffer[] = Object.entries(campos).map(([nombre, valor]) =>
+    Buffer.from(`--${limite}\r\nContent-Disposition: form-data; name="${nombre}"\r\n\r\n${valor}\r\n`),
+  )
+  if (archivo) {
+    partes.push(
+      Buffer.from(
+        `--${limite}\r\nContent-Disposition: form-data; name="${campoArchivo}"; filename="${archivo.nombre}"\r\n` +
+          `Content-Type: ${archivo.mime}\r\n\r\n`,
+      ),
+      archivo.contenido,
+      Buffer.from('\r\n'),
+    )
+  }
+  partes.push(Buffer.from(`--${limite}--\r\n`))
+
+  const acceso = cookies?.[COOKIE_ACCESO]
+  return app.inject({
+    method: 'POST',
+    url,
+    payload: Buffer.concat(partes),
+    headers: { 'content-type': `multipart/form-data; boundary=${limite}` },
+    ...(acceso === undefined ? {} : { cookies: { [COOKIE_ACCESO]: acceso } }),
+  })
+}
+
 export async function yo(app: FastifyInstance, cookies: Cookies): Promise<UsuarioSesion> {
   const respuesta = await pedir(app, cookies, 'GET', '/api/auth/yo')
   if (respuesta.statusCode !== 200) throw new Error(`/api/auth/yo respondió ${respuesta.statusCode}`)

@@ -87,6 +87,18 @@ Con `contabilidad`, `multirol` o `admin`: **Registro de clientes** muestra las �
 
 La orden muestra desde entonces el bloque **Registro en Contabilidad** (tipo de cliente, bodega, condición de pago y quién la registró).
 
+## Pagos y aprobación del despacho (Finanzas)
+
+Con `finanzas`, `multirol` o `admin`: **Pagos y despacho** es la bandeja de Finanzas. Reúne, de la más antigua a la más nueva, las órdenes **por aprobar** (Contabilidad ya registró al cliente), las de **despacho rechazado** y las **aprobadas con saldo por cobrar**, cada una con su condición de pago, lo pagado y el saldo. Al abrir una:
+
+1. **Registrar un pago:** forma de pago, referencia, monto y el **comprobante adjunto** (PDF, PNG o JPG, hasta 5 MB). Si la orden es por partes, se elige la parte que cubre. Se admiten abonos, pero un pago no puede superar lo que falta por cobrar. Un pago registrado no se corrige ni se borra desde la aplicación.
+2. **Aprobar despacho:** Finanzas decide cuándo; el saldo pendiente se muestra pero **no impide aprobar**. Al aprobar, el encargado de la bodega recibe una notificación en la aplicación y un correo, y Bodega ya puede ver la orden.
+3. **Rechazar despacho:** exige un motivo. Una orden rechazada se puede aprobar más adelante.
+
+Los pagos se pueden seguir registrando después de aprobar e incluso con la orden ya despachada. **Sin la aprobación de Finanzas no se despacha.** La orden muestra a quien pueda verla el bloque **Pagos y despacho** (pagado, saldo y la decisión de Finanzas con su comentario); el detalle de cada pago y su comprobante solo se ve en la pantalla de Finanzas.
+
+Para ver el correo de aviso: `curl http://127.0.0.1:8081/api/user/bodega@positronics.test/messages/INBOX`. El tamaño máximo del comprobante se cambia con `ARCHIVO_MAX_MB` en `.env`.
+
 ## Comandos (desde la raíz)
 
 | Comando | Qué hace |

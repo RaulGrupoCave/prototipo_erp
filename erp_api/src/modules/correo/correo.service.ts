@@ -128,6 +128,25 @@ export function crearServicioCorreo({
     }
   }
 
+  /**
+   * Encola el aviso al encargado de la bodega de la orden: Finanzas aprobó el despacho
+   * (D13, PLAN 7.4). No lleva adjunto y no envía nada: sale con `enviarPendientes`.
+   * Devuelve `false` si la bodega no tiene encargado a quien escribirle.
+   */
+  async function encolarAvisoBodega(trx: Db, ordenId: number): Promise<boolean> {
+    const { variables, contexto } = await variablesDe(trx, ordenId, null)
+    if (!contexto.encargado_email) return false
+    await repo.insertarCorreo(trx, {
+      tipo: 'AVISO_BODEGA',
+      ordenId,
+      proveedorId: null,
+      destinatario: contexto.encargado_email,
+      asunto: componerAsunto(await plantillaDe(trx, 'AVISO_BODEGA'), variables),
+      archivoAdjuntoId: null,
+    })
+    return true
+  }
+
   /** Intenta enviar UN correo. Nunca lanza por un fallo de envío: lo deja anotado en la bitácora. */
   async function enviarUno(id: number): Promise<'ENVIADO' | 'ERROR' | 'OMITIDO'> {
     return db.transaction().execute(async (trx) => {
@@ -244,6 +263,7 @@ export function crearServicioCorreo({
 
   return {
     encolarDeOrden,
+    encolarAvisoBodega,
     enviarPendientes,
     listarDeOrden,
 

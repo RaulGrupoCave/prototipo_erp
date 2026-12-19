@@ -1,4 +1,5 @@
 import cookie from '@fastify/cookie'
+import multipart from '@fastify/multipart'
 import Fastify, { type FastifyInstance } from 'fastify'
 import { sql } from 'kysely'
 import { cuerpoDeError, ErrorApp } from './comun/errores.ts'
@@ -25,6 +26,8 @@ import { rutasCotizaciones } from './modules/cotizaciones/cotizaciones.routes.ts
 import { crearServicioCotizaciones } from './modules/cotizaciones/cotizaciones.service.ts'
 import { rutasDocumentos } from './modules/documentos/documentos.routes.ts'
 import { crearServicioDocumentos } from './modules/documentos/documentos.service.ts'
+import { rutasFinanzas } from './modules/finanzas/finanzas.routes.ts'
+import { crearServicioFinanzas } from './modules/finanzas/finanzas.service.ts'
 import { rutasMaestros } from './modules/maestros/maestros.routes.ts'
 import { crearServicioMaestros } from './modules/maestros/maestros.service.ts'
 import { rutasNotificaciones } from './modules/notificaciones/notificaciones.routes.ts'
@@ -76,6 +79,8 @@ export function crearApp({
   const config: ConfigAuth = { ...configAuthDesdeEnv(), ...auth }
 
   app.register(cookie)
+  // Formularios con archivo (comprobantes de pago): un solo archivo por petición y con tope de tamaño (PLAN §8).
+  app.register(multipart, { limits: { fileSize: env.ARCHIVO_MAX_MB * 1024 * 1024, files: 1, fields: 20 } })
   app.decorateRequest('sesion', null)
 
   // Todos los errores salen con el mismo formato: { error: { codigo, mensaje, campos? } }.
@@ -143,6 +148,12 @@ export function crearApp({
   // Contabilidad: registro del cliente de la orden y condición de pago (Fase 6).
   rutasMaestros(app, { servicio: crearServicioMaestros({ db }), guardas })
   rutasContabilidad(app, { servicio: crearServicioContabilidad({ db, clientes: servicioClientes }), guardas })
+
+  // Finanzas: pagos con comprobante y aprobación del despacho, con aviso a Bodega (Fase 7).
+  rutasFinanzas(app, {
+    servicio: crearServicioFinanzas({ db, almacen, correo: servicioCorreo, notificaciones: servicioNotificaciones }),
+    guardas,
+  })
 
   if (reintentarCorreosCada !== undefined) {
     const detenerCola = iniciarColaDeCorreos(servicioCorreo, reintentarCorreosCada)

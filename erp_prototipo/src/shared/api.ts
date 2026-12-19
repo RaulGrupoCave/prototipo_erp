@@ -59,6 +59,7 @@ function renovarSesion(): Promise<boolean> {
 
 interface Opciones {
   metodo?: 'GET' | 'POST' | 'PUT'
+  /** Se envía como JSON; un `FormData` (formulario con archivo) viaja tal cual. */
   cuerpo?: unknown
   /** `false` en el login: ahí un 401 significa "credenciales incorrectas", no "sesión vencida". */
   renovar?: boolean
@@ -77,7 +78,10 @@ async function pedir(ruta: string, { metodo = 'GET', cuerpo, renovar = true }: O
       credentials: 'same-origin',
       ...(cuerpo === undefined
         ? {}
-        : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }),
+        : cuerpo instanceof FormData
+          ? // El navegador pone el `Content-Type` con el separador del formulario.
+            { body: cuerpo }
+          : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }),
     })
 
   let respuesta: Response

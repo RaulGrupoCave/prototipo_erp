@@ -28,6 +28,11 @@ export const SECCIONES = {
     titulo: 'Registro de clientes',
     permisos: ['cliente.registrar'],
   },
+  finanzas: {
+    ruta: '/finanzas',
+    titulo: 'Pagos y despacho',
+    permisos: ['pago.registrar', 'despacho.aprobar'],
+  },
   usuarios: {
     ruta: '/usuarios',
     titulo: 'Usuarios',

@@ -4,6 +4,7 @@ import { tienePermiso, type UsuarioSesion } from '../auth/permisos.ts'
 import { alcanceDeOrdenes } from '../auth/visibilidad.ts'
 import { leerPartes, ultimaRevision } from '../contabilidad/contabilidad.repository.ts'
 import { aLineas } from '../cotizaciones/detalle.ts'
+import { resumenParaOrden } from '../finanzas/finanzas.service.ts'
 import * as repo from './ordenes.repository.ts'
 
 function aResumen(fila: repo.FilaOrden) {
@@ -40,10 +41,12 @@ export function crearServicioOrdenes({ db }: { db: Db }) {
       const alcance = alcanceDeOrdenes(usuario)
       const fila = await repo.obtenerOrden(db, alcance, id)
       if (!fila) throw noEncontrado('la orden de pedido')
-      const [{ boxes, items }, partes, revision] = await Promise.all([
+      const registrada = fila.condicion_pago !== null
+      const [{ boxes, items }, partes, revision, finanzas] = await Promise.all([
         repo.leerLineas(db, id),
         leerPartes(db, id),
         ultimaRevision(db, id),
+        registrada ? resumenParaOrden(db, id, fila.total_pagar) : null,
       ])
 
       return {
@@ -87,8 +90,16 @@ export function crearServicioOrdenes({ db }: { db: Db }) {
                 vendedorAnterior: revision?.vendedor_anterior_nombre ?? null,
               }
             : null,
+        /**
+         * Pagos y despacho (Fase 7): cuánto se ha pagado, cuánto falta y la última decisión de
+         * Finanzas sobre el despacho. El saldo es informativo: no bloquea la aprobación (D34).
+         * `null` mientras Contabilidad no registra al cliente.
+         */
+        finanzas,
         /** Lo que ESTE usuario puede hacer con ella; la API lo vuelve a comprobar en cada acción. */
         puedeRegistrarCliente: fila.estado === 'OP_ENVIADA' && tienePermiso(usuario, 'cliente.registrar'),
+        /** Abre la pantalla de Finanzas: registrar pagos y aprobar o rechazar el despacho. */
+        puedeGestionarPagos: registrada && tienePermiso(usuario, 'pago.registrar', 'despacho.aprobar'),
         observacion: fila.observacion,
         descuentoPorcentaje: fila.descuento_porcentaje,
         ivaPorcentaje: fila.iva_porcentaje,

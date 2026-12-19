@@ -1,19 +1,8 @@
-import type { FastifyInstance, FastifyReply } from 'fastify'
+import type { FastifyInstance } from 'fastify'
 import { idDeRuta } from '../../comun/validacion.ts'
-import type { ArchivoGuardado } from '../archivos/almacen.ts'
+import { enviarArchivo } from '../archivos/respuesta.ts'
 import { type Guardas, sesionDe } from '../auth/autorizacion.ts'
 import type { ServicioDocumentos } from './documentos.service.ts'
-
-function enviarArchivo(respuesta: FastifyReply, archivo: ArchivoGuardado) {
-  return (
-    respuesta
-      .header('Content-Type', archivo.mime)
-      // Los nombres los pone el ERP (`OP-2026-000001.pdf`): no llevan caracteres que escapar.
-      .header('Content-Disposition', `attachment; filename="${archivo.nombre.replace(/[^\w.-]/g, '_')}"`)
-      .header('Cache-Control', 'private, no-store')
-      .send(archivo.contenido)
-  )
-}
 
 export function rutasDocumentos(
   app: FastifyInstance,

@@ -1,0 +1,102 @@
+/* Finanzas: pagos y aprobación del despacho (Fase 7). Lo compartido está en index.css. */
+
+/* ── Bandeja: un bloque por grupo (por aprobar, rechazadas, con saldo) ── */
+.bandeja-grupo {
+  margin-bottom: 2rem;
+}
+
+.bandeja-grupo__cuenta {
+  color: var(--tinta-suave);
+  font-weight: 400;
+}
+
+/* El nombre del cliente puede ser largo: se le deja espacio para no partirse palabra por palabra. */
+.bandeja__cliente {
+  min-width: 12rem;
+}
+
+/* ── Pantalla de pagos de una orden ── */
+/* Sus tablas necesitan ancho: en pantallas medianas el saldo y la decisión van arriba, a todo el ancho. */
+@media (max-width: 1250px) {
+  .documento--pagos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .documento--pagos .documento__lateral {
+    position: static;
+    order: -1;
+  }
+}
+
+.pagos__parte {
+  white-space: nowrap;
+}
+
+.panel--fijo .acciones {
+  margin-top: 1rem;
+}
+
+.panel--fijo .mensaje {
+  margin: 0.8rem 0 0;
+}
+
+.pagos__bodega {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--linea);
+}
+
+.pago__monto {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pago__monto span {
+  color: var(--tinta-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+/* El selector de archivo ocupa el ancho del campo, como los demás. */
+.campo input[type='file'] {
+  padding: 0.35rem;
+  cursor: pointer;
+}
+
+/* Historial de decisiones de Finanzas: la más reciente arriba. */
+.decisiones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.decisiones li {
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--linea);
+}
+
+.decisiones li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.decisiones li:last-child {
+  padding-bottom: 0;
+}
+
+.decisiones p {
+  margin: 0;
+}
+
+.decisiones__comentario {
+  margin-top: 0.4rem !important;
+  padding-left: 0.6rem;
+  border-left: 4px solid var(--linea);
+  overflow-wrap: anywhere;
+}
+
+/* Diálogos de Finanzas: aire entre los párrafos, la ficha del pago y el campo que sigue. */
+.dialogo--finanzas p,
+.dialogo--finanzas .ficha {
+  margin: 0 0 0.8rem;
+}

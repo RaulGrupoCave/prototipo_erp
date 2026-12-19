@@ -70,7 +70,8 @@ export function CorreosOrden({ ordenId }: { ordenId: number }) {
       {consulta.data && consulta.data.correos.length > 0 && (
         <>
           <p className="campo__ayuda panel__nota">
-            La orden se envía como PDF adjunto al cliente, al vendedor y a cada proveedor (solo con sus productos).
+            La orden se envía como PDF adjunto al cliente, al vendedor y a cada proveedor (solo con sus productos). Cuando
+            Finanzas aprueba el despacho, se avisa por correo al encargado de la bodega.
           </p>
           {reenviar.isError && (
             <p className="mensaje mensaje--error" role="alert">

@@ -203,13 +203,39 @@ export interface RegistroOrden {
   vendedorAnterior: string | null
 }
 
+/** Cómo va el pago de una orden. Lo calcula la API. */
+export type EstadoPago = 'SIN_PAGOS' | 'PARCIAL' | 'PAGADO'
+
+/** Una decisión de Finanzas sobre el despacho de una orden (Fase 7). */
+export interface DecisionDespacho {
+  id: number
+  decision: 'APROBADO' | 'RECHAZADO'
+  comentario: string | null
+  /** Lo que faltaba por cobrar cuando Finanzas decidió. Solo informativo. */
+  saldoPendiente: string
+  por: string
+  en: string
+}
+
+/** Pagos y despacho de una orden, tal como los ve cualquiera que pueda verla. */
+export interface ResumenFinanzas {
+  totalPagado: string
+  saldoPendiente: string
+  estadoPago: EstadoPago
+  /** Última decisión de Finanzas; `null` si todavía no decide. */
+  despacho: DecisionDespacho | null
+}
+
 export interface DetalleOrden extends DetalleDocumento {
   /** `visible`: si este usuario puede abrir la cotización de origen. */
   cotizacion: { id: number; numero: string; visible: boolean }
   /** `null` mientras Contabilidad no registra al cliente. */
   registro: RegistroOrden | null
+  /** `null` mientras Contabilidad no registra al cliente. */
+  finanzas: ResumenFinanzas | null
   /** Lo que este usuario puede hacer; la API lo vuelve a comprobar. */
   puedeRegistrarCliente: boolean
+  puedeGestionarPagos: boolean
 }
 
 // ── Contabilidad: registro del cliente de una orden (Fase 6) ─────────────────
@@ -274,6 +300,69 @@ export interface CalculoPartes {
   estado: 'CUADRA' | 'FALTA' | 'SOBRA'
   /** El total repartido en ese mismo número de partes iguales. */
   partesIguales: string[]
+}
+
+// ── Finanzas: pagos y aprobación del despacho (Fase 7) ───────────────────────
+/** Una orden en la bandeja de Finanzas (`GET /finanzas/ordenes`). */
+export interface OrdenEnFinanzas extends ResumenDocumento {
+  condicionPago: CondicionPago
+  totalPagado: string
+  saldoPendiente: string
+  estadoPago: EstadoPago
+  /** POR_APROBAR: espera la decisión; RECHAZADA: se puede aprobar luego; CON_SALDO: aprobada, falta cobrar. */
+  grupo: 'POR_APROBAR' | 'RECHAZADA' | 'CON_SALDO'
+}
+
+/** Una parte de un pago por partes, con lo que ya se le pagó. */
+export interface ParteDePago {
+  id: number
+  numero: number
+  monto: string
+  pagado: string
+  pendiente: string
+  estado: 'PENDIENTE' | 'PARCIAL' | 'PAGADA'
+}
+
+export interface PagoRegistrado {
+  id: number
+  /** N.º del pago dentro de la orden. */
+  numero: number
+  /** Parte que cubre; `null` en un pago completo. */
+  parte: { id: number; numero: number } | null
+  formaPago: Opcion
+  referencia: string
+  monto: string
+  /** `ruta`: ruta de la API para descargar el comprobante. */
+  comprobante: { ruta: string; esPdf: boolean }
+  registradoPor: string
+  registradoEn: string
+}
+
+/** Lo que necesita la pantalla de pagos de una orden (`GET /ordenes/:id/finanzas`). */
+export interface FinanzasOrden {
+  orden: { id: number; numero: string; estado: string; totalPagar: string; creadaEn: string }
+  cliente: { id: number; identificacion: string; nombre: string }
+  vendedor: Opcion
+  bodega: { id: number; codigo: string; nombre: string; encargado: Opcion | null } | null
+  condicionPago: CondicionPago
+  partes: ParteDePago[]
+  pagos: PagoRegistrado[]
+  totalPagado: string
+  saldoPendiente: string
+  estadoPago: EstadoPago
+  /** De la más reciente a la más antigua. */
+  decisiones: DecisionDespacho[]
+  formasPago: Opcion[]
+  limites: { comprobanteMaxMb: number }
+  puedeRegistrarPago: boolean
+  puedeAprobar: boolean
+  puedeRechazar: boolean
+}
+
+/** Respuesta de aprobar el despacho: a quién se avisó en Bodega. */
+export interface AprobacionDespacho {
+  finanzas: FinanzasOrden
+  aviso: { encargado: Opcion | null; correoEnviado: boolean }
 }
 
 // ── Correos de una orden y notificaciones (Fase 5) ───────────────────────────

@@ -17,6 +17,15 @@ export async function existeTipoClienteActivo(db: Db, id: number): Promise<boole
   return fila !== undefined
 }
 
+/** Formas de pago que Finanzas puede elegir al registrar un pago (solo las activas). */
+export function listarFormasPago(db: Db) {
+  return db.selectFrom('erp.formas_pago').select(['id', 'nombre']).where('activo', '=', true).orderBy('nombre').execute()
+}
+
+export function obtenerFormaPagoActiva(db: Db, id: number) {
+  return db.selectFrom('erp.formas_pago').select(['id', 'nombre']).where('id', '=', id).where('activo', '=', true).executeTakeFirst()
+}
+
 function consultaBodegas(db: Db) {
   return db
     .selectFrom('erp.bodegas as b')
