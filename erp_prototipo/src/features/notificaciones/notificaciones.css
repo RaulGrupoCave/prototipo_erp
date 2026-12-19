@@ -1,0 +1,89 @@
+/* Campana del menú: mismo renglón que las demás secciones, con el contador en amarillo de etiqueta. */
+.campana {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.campana__icono {
+  flex: none;
+}
+
+.campana__contador {
+  min-width: 1.5rem;
+  margin-left: auto;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--etiqueta);
+  color: var(--tinta);
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5rem;
+  text-align: center;
+}
+
+/* Lista de avisos: una hoja por aviso; los que faltan por leer llevan la franja de etiqueta. */
+.avisos {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 60rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--linea);
+  border-left: 6px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--papel);
+}
+
+.aviso--nuevo {
+  border-left-color: var(--etiqueta);
+}
+
+.aviso__texto {
+  flex: 1 1 22rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.aviso__titulo {
+  margin-bottom: 0.3rem;
+  font-size: 1.05rem;
+}
+
+.aviso:not(.aviso--nuevo) .aviso__titulo {
+  font-weight: 400;
+}
+
+.aviso__titulo .etiqueta {
+  margin-right: 0.3rem;
+  font-family: var(--fuente);
+  vertical-align: middle;
+}
+
+.aviso__fecha {
+  margin-top: 0.4rem;
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+}
+
+.aviso__acciones {
+  flex: none;
+}
+
+@media (max-width: 760px) {
+  /* En el menú horizontal el contador va pegado al texto, no al borde. */
+  .campana__contador {
+    margin-left: 0;
+  }
+}

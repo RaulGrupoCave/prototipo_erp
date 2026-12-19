@@ -1,0 +1,97 @@
+/* Registro del cliente de una orden (Fase 6). Lo compartido con cotización y orden está en index.css. */
+
+.panel--fijo .acciones {
+  margin-top: 1rem;
+}
+
+.panel--fijo .mensaje {
+  margin: 0.8rem 0 0;
+}
+
+.registro__identificacion {
+  margin-bottom: 1rem;
+}
+
+/* Lo que respondió el SRI: un recuadro aparte, para comparar con lo que escribió el vendedor. */
+.registro__sri {
+  margin-bottom: 1.25rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--linea);
+  border-left: 6px solid var(--tinta-suave);
+  border-radius: var(--radio);
+  background: var(--fondo);
+}
+
+.registro__sri h3 {
+  margin-bottom: 0.6rem;
+  font-size: 1rem;
+}
+
+.registro__sri .acciones {
+  margin-top: 0.8rem;
+}
+
+.registro__sri-nota {
+  margin-top: 0.7rem;
+  padding-left: 0.6rem;
+  border-left: 4px solid var(--etiqueta);
+}
+
+/* Selector de bodega con su botón al lado. */
+.registro__bodega {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.campo .registro__bodega select {
+  flex: 1 1 14rem;
+  width: auto;
+}
+
+/* ── Pago por partes ── */
+.partes {
+  padding-top: 1rem;
+  border-top: 1px solid var(--linea);
+}
+
+.partes__controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.partes__controles .campo {
+  margin-bottom: 0;
+}
+
+.campo select.partes__numero {
+  width: 6rem;
+}
+
+.partes__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partes__monto {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.partes__monto span {
+  color: var(--tinta-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mientras llega la suma nueva, la anterior se ve atenuada. */
+.partes__resumen--recalculando {
+  opacity: 0.5;
+}

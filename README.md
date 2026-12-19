@@ -54,7 +54,38 @@ Con `vendedor1`, `vendedor2` o `admin`: **Cotizaciones → Nueva cotización**.
 
 Los importes (descuento, base imponible, IVA y total) los calcula siempre la API.
 
+## Orden de pedido: PDF, correos y notificaciones
+
+Al aprobar una cotización la API genera los PDF, los guarda en `erp_api/almacenamiento/` (carpeta local, ignorada por git) y envía:
+
+- al **cliente** y al **vendedor**, el PDF de la orden (precios de venta, descuento, IVA y total);
+- a **cada proveedor**, un PDF solo con sus productos y el precio acordado.
+
+En la pantalla de la orden están **Descargar PDF** y **Correos de la orden**: a quién se envió cada correo, si salió y, si no, el motivo. Un correo que falla no deshace la orden: se reintenta solo (3 intentos, uno por minuto). Si aun así no sale, el vendedor de la orden recibe un aviso en **Notificaciones** (la campana del menú) y él o un administrador lo pueden **Reenviar** desde la orden.
+
+**Ver los correos enviados:** el prototipo no envía nada a internet; todo llega a GreenMail, el servidor de correo de pruebas. Para mirar un buzón:
+
+```
+curl http://127.0.0.1:8081/api/user/compras@losandes.cliente.test/messages/INBOX
+```
+
+La respuesta trae cada mensaje completo (asunto, texto y el PDF adjunto en base64). `http://127.0.0.1:8081/api/user` lista los buzones que han recibido algo.
+
+- Los textos de los correos están en la tabla `erp.plantillas_correo` (los carga `pnpm db:seed`); son provisionales, igual que el diseño del PDF.
+- Ajustes opcionales en `.env`: `CORREO_REMITENTE`, `CORREO_MAX_INTENTOS`, `CORREO_REINTENTO_SEGUNDOS`, `ALMACENAMIENTO_DIR` y, para un servidor de correo real, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` y `SMTP_SEGURO`.
+
 **SRI:** por defecto es un SRI de ejemplo (`SRI_MODO=mock`) que no sale a internet. Conoce a los clientes de ejemplo y a dos contribuyentes ficticios que aún no son clientes: `1799900064001` y `1710000058001` (este trae correo). `SRI_MODO=real` usa el servicio público del SRI, que **todavía no está validado** (ver `MEMORY.md`, T34).
+
+## Registrar al cliente (Contabilidad)
+
+Con `contabilidad`, `multirol` o `admin`: **Registro de clientes** muestra las órdenes recién enviadas, de la más antigua a la más nueva. Al abrir una:
+
+1. **Datos del cliente:** se ven junto a lo que respondió el SRI (y si el vendedor lo cambió). Se pueden corregir; la cédula o el RUC no.
+2. **Tipo de cliente, vendedor y bodega:** el vendedor viene de la cotización y la bodega es la de por defecto; si el cliente ya estaba registrado, se precargan su tipo y su bodega. **Agregar bodega** crea una nueva con su encargado. Si se cambia el vendedor, la orden pasa a ser del nuevo.
+3. **Condición de pago:** pago completo o por partes (de 2 a 12). Las partes deben sumar el total de la orden; la suma y lo que falta los calcula la API.
+4. **Registrar cliente:** el cliente queda registrado y la orden pasa a `Cliente registrado`, lista para Finanzas. Después ya no se cambia desde esa pantalla.
+
+La orden muestra desde entonces el bloque **Registro en Contabilidad** (tipo de cliente, bodega, condición de pago y quién la registró).
 
 ## Comandos (desde la raíz)
 
@@ -63,7 +94,7 @@ Los importes (descuento, base imponible, IVA y total) los calcula siempre la API
 | `pnpm dev` | API + front en modo desarrollo |
 | `pnpm build` | Verifica tipos de la API y compila el front |
 | `pnpm lint` | ESLint en ambos proyectos |
-| `pnpm test` | Pruebas (usan una base aparte, `<DB_NAME>_test`; no tocan los datos de desarrollo) |
+| `pnpm test` | Pruebas (usan una base aparte, `<DB_NAME>_test`, y no envían correos: solo una prueba habla con GreenMail, y se omite si no está levantado) |
 | `pnpm servicios:up` / `servicios:down` | Levanta / detiene PostgreSQL y GreenMail |
 | `pnpm db:migrate` | Aplica las migraciones pendientes (`erp_api/src/migrations/*.sql`) |
 | `pnpm db:seed` | Carga los datos de ejemplo (regenera las contraseñas de ejemplo) |

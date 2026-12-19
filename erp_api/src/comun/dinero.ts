@@ -34,3 +34,17 @@ export function dividirRedondeando(numerador: bigint, divisor: bigint): bigint {
   if (numerador < 0n || divisor <= 0n) throw new Error('Solo se redondean cantidades positivas')
   return (2n * numerador + divisor) / (2n * divisor)
 }
+
+// ── Presentación (PDF y correos): se trabaja sobre el texto, nada pasa por float ──
+
+/** `"1234.50"` → `"$1.234,50"`, igual que en pantalla (formato de Ecuador). */
+export function dineroLegible(importe: string): string {
+  const [enteros = '0', decimales = ''] = normalizarDecimal(importe).split('.')
+  return `$${enteros.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${decimales}`
+}
+
+/** `"10.00"` → `"10 %"`, `"12.50"` → `"12,5 %"`. */
+export function porcentajeLegible(valor: string): string {
+  const sinCeros = valor.includes('.') ? valor.replace(/\.?0+$/, '') : valor
+  return `${sinCeros.replace('.', ',')} %`
+}

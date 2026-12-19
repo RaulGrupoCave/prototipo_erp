@@ -1,5 +1,5 @@
 import pg from 'pg'
-import { conflicto, datosInvalidos } from '../../comun/errores.ts'
+import { conflicto, datosInvalidos, noEncontrado } from '../../comun/errores.ts'
 import { tipoDeIdentificacion } from '../../comun/identificacion.ts'
 import type { Db } from '../../db/conexion.ts'
 import type { ValorJson } from '../../db/tipos.generado.ts'
@@ -7,7 +7,7 @@ import { registrarAuditoria } from '../auditoria/auditoria.repository.ts'
 import type { UsuarioSesion } from '../auth/permisos.ts'
 import type { DatosSri } from '../sri/sri.adaptador.ts'
 import type { ServicioSri } from '../sri/sri.service.ts'
-import type { DatosCliente } from './clientes.esquemas.ts'
+import type { DatosCliente, DatosRegistroCliente } from './clientes.esquemas.ts'
 import * as repo from './clientes.repository.ts'
 
 /** Lo que el SRI dijo del cliente: sus datos ya leídos + la respuesta original (`clientes.sri_raw`). */
@@ -43,7 +43,10 @@ const igual = (a: string | null, b: string | null) =>
   (a ?? '').trim().replace(/\s+/g, ' ').toLowerCase() === (b ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
 
 /** ¿El vendedor cambió algo de lo que trajo el SRI? Lo que el SRI no trajo no cuenta (D8). */
-function corrigioAlSri(sri: SriGuardado['datos'], datos: DatosCliente): boolean {
+function corrigioAlSri(
+  sri: SriGuardado['datos'],
+  datos: Pick<DatosCliente, 'razonSocial' | 'direccion' | 'ciudad' | 'email'>,
+): boolean {
   return (
     !igual(sri.razonSocial, datos.razonSocial) ||
     (sri.direccion !== null && !igual(sri.direccion, datos.direccion)) ||
@@ -165,6 +168,66 @@ export function crearServicioClientes({ db, sri }: { db: Db; sri: ServicioSri })
         })
       }
       return { id: existente.id }
+    },
+
+    /**
+     * Lo que el SRI dijo de un cliente (lo guardado al cotizar), para que Contabilidad lo
+     * compare con lo que escribió el vendedor. `null` si nunca se consultó.
+     */
+    datosDelSri(sriRaw: ValorJson): SriGuardado['datos'] | null {
+      return leerSriGuardado(sriRaw)?.datos ?? null
+    },
+
+    /**
+     * Contabilidad registra al cliente (PLAN 6.2, 6.4), dentro de la transacción que
+     * registra la orden: guarda los datos revisados, el tipo de cliente, el vendedor
+     * asignado y la bodega, y lo deja REGISTRADO.
+     */
+    async registrar(
+      trx: Db,
+      clienteId: number,
+      datos: DatosRegistroCliente,
+      asignacion: repo.AsignacionCliente,
+      actor: UsuarioSesion,
+    ): Promise<void> {
+      const existente = await repo.bloquearPorId(trx, clienteId)
+      if (!existente) throw noEncontrado('el cliente')
+
+      const recordado = sri.recordado(existente.identificacion)
+      const delSri = recordado ? aSriGuardado(recordado) : leerSriGuardado(existente.sri_raw)
+
+      const valores: repo.ValoresCliente = {
+        razon_social: datos.razonSocial,
+        direccion: datos.direccion,
+        ciudad: datos.ciudad,
+        email: datos.email,
+        telefono: datos.telefono,
+        sri_raw: delSri ? { datos: delSri.datos, respuesta: delSri.respuesta } : null,
+        datos_corregidos: delSri ? corrigioAlSri(delSri.datos, datos) : false,
+      }
+      await repo.marcarRegistrado(trx, clienteId, { ...valores, ...asignacion }, actor.id)
+
+      await registrarAuditoria(trx, {
+        usuarioId: actor.id,
+        entidad: 'clientes',
+        entidadId: clienteId,
+        // La primera vez es el registro; en las órdenes siguientes, una revisión de sus datos.
+        accion: existente.estado === 'REGISTRADO' ? 'EDITAR' : 'REGISTRAR',
+        antes: {
+          ...paraAuditoria(existente),
+          estado: existente.estado,
+          tipoClienteId: existente.tipo_cliente_id,
+          vendedorId: existente.vendedor_id,
+          bodegaId: existente.bodega_id,
+        },
+        despues: {
+          ...paraAuditoria(valores),
+          estado: 'REGISTRADO',
+          tipoClienteId: asignacion.tipo_cliente_id,
+          vendedorId: asignacion.vendedor_id,
+          bodegaId: asignacion.bodega_id,
+        },
+      })
     },
   }
 }

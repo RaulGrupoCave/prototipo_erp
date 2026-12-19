@@ -1,7 +1,8 @@
 import { noEncontrado } from '../../comun/errores.ts'
 import type { Db } from '../../db/conexion.ts'
-import type { UsuarioSesion } from '../auth/permisos.ts'
+import { tienePermiso, type UsuarioSesion } from '../auth/permisos.ts'
 import { alcanceDeOrdenes } from '../auth/visibilidad.ts'
+import { leerPartes, ultimaRevision } from '../contabilidad/contabilidad.repository.ts'
 import { aLineas } from '../cotizaciones/detalle.ts'
 import * as repo from './ordenes.repository.ts'
 
@@ -26,8 +27,9 @@ export type ResumenOrden = ReturnType<typeof aResumen>
  */
 export function crearServicioOrdenes({ db }: { db: Db }) {
   return {
-    async listar(usuario: UsuarioSesion): Promise<ResumenOrden[]> {
-      return (await repo.listarOrdenes(db, alcanceDeOrdenes(usuario))).map(aResumen)
+    /** Con `estado`, solo las órdenes que están en ese paso del flujo (bandeja de cada área). */
+    async listar(usuario: UsuarioSesion, estado?: repo.EstadoOrden): Promise<ResumenOrden[]> {
+      return (await repo.listarOrdenes(db, alcanceDeOrdenes(usuario), estado)).map(aResumen)
     },
 
     /**
@@ -35,9 +37,14 @@ export function crearServicioOrdenes({ db }: { db: Db }) {
      * Una orden que el usuario no puede ver responde igual que una inexistente: 404.
      */
     async obtener(usuario: UsuarioSesion, id: number) {
-      const fila = await repo.obtenerOrden(db, alcanceDeOrdenes(usuario), id)
+      const alcance = alcanceDeOrdenes(usuario)
+      const fila = await repo.obtenerOrden(db, alcance, id)
       if (!fila) throw noEncontrado('la orden de pedido')
-      const { boxes, items } = await repo.leerLineas(db, id)
+      const [{ boxes, items }, partes, revision] = await Promise.all([
+        repo.leerLineas(db, id),
+        leerPartes(db, id),
+        ultimaRevision(db, id),
+      ])
 
       return {
         ...aResumen(fila),
@@ -52,7 +59,36 @@ export function crearServicioOrdenes({ db }: { db: Db }) {
           telefono: fila.cliente_telefono,
           estado: fila.cliente_estado,
         },
-        cotizacion: { id: fila.cotizacion_id, numero: fila.cotizacion_numero },
+        cotizacion: {
+          id: fila.cotizacion_id,
+          numero: fila.cotizacion_numero,
+          /**
+           * Si este usuario puede abrirla. Cuando Contabilidad cambia el vendedor de la orden,
+           * la cotización sigue siendo de quien la hizo: el vendedor nuevo ve la orden, no la cotización.
+           */
+          visible: alcance.todas || fila.cotizacion_vendedor_id === alcance.propiasDe,
+        },
+        /**
+         * Lo que definió Contabilidad al registrar al cliente (Fase 6): tipo de cliente, bodega
+         * y condición de pago. `null` mientras la orden sigue en OP_ENVIADA.
+         */
+        registro:
+          fila.condicion_pago !== null && fila.bodega_id !== null && fila.bodega_codigo !== null && fila.bodega_nombre !== null
+            ? {
+                tipoCliente: fila.tipo_cliente_nombre,
+                bodega: { id: fila.bodega_id, codigo: fila.bodega_codigo, nombre: fila.bodega_nombre },
+                condicionPago: fila.condicion_pago,
+                /** Solo en un pago POR_PARTES; la suma es el total de la orden. */
+                partes: partes.map((parte) => ({ numero: parte.numero_parte, monto: parte.monto })),
+                registradoPor: revision?.usuario_nombre ?? null,
+                registradoEn: revision?.created_at ?? null,
+                observacion: revision?.observacion ?? null,
+                /** Si Contabilidad cambió el vendedor de la orden, quién era antes. */
+                vendedorAnterior: revision?.vendedor_anterior_nombre ?? null,
+              }
+            : null,
+        /** Lo que ESTE usuario puede hacer con ella; la API lo vuelve a comprobar en cada acción. */
+        puedeRegistrarCliente: fila.estado === 'OP_ENVIADA' && tienePermiso(usuario, 'cliente.registrar'),
         observacion: fila.observacion,
         descuentoPorcentaje: fila.descuento_porcentaje,
         ivaPorcentaje: fila.iva_porcentaje,

@@ -11,6 +11,9 @@ function consultaVisible(db: Db, alcance: AlcanceOrdenes) {
     .innerJoin('erp.clientes as cl', 'cl.id', 'o.cliente_id')
     .innerJoin('erp.usuarios as v', 'v.id', 'o.vendedor_id')
     .innerJoin('erp.cotizaciones as c', 'c.id', 'o.cotizacion_id')
+    // Lo que asigna Contabilidad al registrar al cliente (Fase 6); vacío mientras la orden está en OP_ENVIADA.
+    .leftJoin('erp.bodegas as b', 'b.id', 'o.bodega_id')
+    .leftJoin('erp.tipos_cliente as tc', 'tc.id', 'cl.tipo_cliente_id')
     .select([
       'o.id',
       'o.numero',
@@ -25,6 +28,7 @@ function consultaVisible(db: Db, alcance: AlcanceOrdenes) {
       'o.created_at',
       'o.cotizacion_id',
       'c.numero as cotizacion_numero',
+      'c.vendedor_id as cotizacion_vendedor_id',
       'c.observacion',
       'o.cliente_id',
       'cl.tipo_identificacion as cliente_tipo_identificacion',
@@ -37,6 +41,11 @@ function consultaVisible(db: Db, alcance: AlcanceOrdenes) {
       'cl.estado as cliente_estado',
       'o.vendedor_id',
       'v.nombre as vendedor_nombre',
+      'o.condicion_pago',
+      'o.bodega_id',
+      'b.codigo as bodega_codigo',
+      'b.nombre as bodega_nombre',
+      'tc.nombre as tipo_cliente_nombre',
     ])
 
   // Visibilidad (PLAN §2, D21). Sin "ver todas" se suma lo que permite cada rol:
@@ -53,8 +62,26 @@ function consultaVisible(db: Db, alcance: AlcanceOrdenes) {
   return consulta
 }
 
-export function listarOrdenes(db: Db, alcance: AlcanceOrdenes) {
-  return consultaVisible(db, alcance).orderBy('o.id', 'desc').execute()
+/** Estados de una orden de pedido (PLAN §1.4), en el orden del flujo. */
+export const ESTADOS_ORDEN = [
+  'OP_ENVIADA',
+  'OP_CLIENTE_REGISTRADO',
+  'OP_DESPACHO_APROBADO',
+  'OP_DESPACHO_RECHAZADO',
+  'OP_DESPACHADA',
+] as const
+export type EstadoOrden = (typeof ESTADOS_ORDEN)[number]
+
+/**
+ * Órdenes que el alcance deja ver. Con `estado` solo las que están en ese paso del flujo
+ * (la bandeja de cada área); esas salen de la más antigua a la más nueva, para atenderlas
+ * en orden de llegada.
+ */
+export function listarOrdenes(db: Db, alcance: AlcanceOrdenes, estado?: EstadoOrden) {
+  const consulta = consultaVisible(db, alcance)
+  return estado === undefined
+    ? consulta.orderBy('o.id', 'desc').execute()
+    : consulta.where('o.estado', '=', estado).orderBy('o.id', 'asc').execute()
 }
 
 /** `undefined` si no existe O si el alcance no la deja ver (no se distingue a propósito). */

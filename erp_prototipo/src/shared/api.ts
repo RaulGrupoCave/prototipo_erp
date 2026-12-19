@@ -65,12 +65,13 @@ interface Opciones {
 }
 
 /**
- * Llama a la API (`/api` + ruta). La sesión viaja en cookies httpOnly que el navegador
- * envía solo; el JavaScript nunca ve los tokens. Si el acceso venció, lo renueva una
- * vez con el refresh token y repite la petición sin que el usuario lo note.
+ * Petición a la API (`/api` + ruta) con la sesión del navegador. La sesión viaja en cookies
+ * httpOnly que el navegador envía solo; el JavaScript nunca ve los tokens. Si el acceso
+ * venció, lo renueva una vez con el refresh token y repite la petición sin que el usuario
+ * lo note. Devuelve la respuesta solo si fue correcta; si no, lanza un `ErrorApi`.
  */
-export async function api<T>(ruta: string, { metodo = 'GET', cuerpo, renovar = true }: Opciones = {}): Promise<T> {
-  const pedir = () =>
+async function pedir(ruta: string, { metodo = 'GET', cuerpo, renovar = true }: Opciones = {}): Promise<Response> {
+  const enviar = () =>
     fetch(`/api${ruta}`, {
       method: metodo,
       credentials: 'same-origin',
@@ -81,9 +82,9 @@ export async function api<T>(ruta: string, { metodo = 'GET', cuerpo, renovar = t
 
   let respuesta: Response
   try {
-    respuesta = await pedir()
+    respuesta = await enviar()
     if (respuesta.status === 401 && renovar) {
-      if (await renovarSesion()) respuesta = await pedir()
+      if (await renovarSesion()) respuesta = await enviar()
       if (respuesta.status === 401) eventos.sesionPerdida()
     }
   } catch {
@@ -92,8 +93,33 @@ export async function api<T>(ruta: string, { metodo = 'GET', cuerpo, renovar = t
 
   if (respuesta.status === 403) eventos.permisoNegado()
   if (!respuesta.ok) throw await aError(respuesta)
+  return respuesta
+}
+
+/** Llama a la API y devuelve su respuesta JSON. */
+export async function api<T>(ruta: string, opciones: Opciones = {}): Promise<T> {
+  const respuesta = await pedir(ruta, opciones)
   if (respuesta.status === 204) return undefined as T
   return (await respuesta.json()) as T
+}
+
+/**
+ * Descarga un archivo de la API (p. ej. el PDF de una orden) con la sesión del usuario
+ * y lo guarda con el nombre que indica el servidor.
+ */
+export async function descargar(ruta: string): Promise<void> {
+  const respuesta = await pedir(ruta)
+  const nombre = /filename="([^"]+)"/.exec(respuesta.headers.get('Content-Disposition') ?? '')?.[1] ?? 'documento.pdf'
+  const direccion = URL.createObjectURL(await respuesta.blob())
+
+  const enlace = document.createElement('a')
+  enlace.href = direccion
+  enlace.download = nombre
+  document.body.append(enlace)
+  enlace.click()
+  enlace.remove()
+  // El navegador ya tomó el archivo; se libera la memoria un poco después.
+  window.setTimeout(() => URL.revokeObjectURL(direccion), 60_000)
 }
 
 /** Mensaje para mostrar al usuario a partir de cualquier error. */

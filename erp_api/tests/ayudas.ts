@@ -57,8 +57,9 @@ export async function uno<T extends pg.QueryResultRow>(
 }
 
 /**
- * Borra cotizaciones creadas por una prueba, con sus órdenes de pedido. Las líneas de
- * una orden son inmutables en la base: solo aquí, y solo en la base de pruebas, se
+ * Borra cotizaciones creadas por una prueba, con sus órdenes de pedido y todo lo que
+ * cuelga de ellas (correos, avisos, PDF, revisión contable y partes de pago). Las líneas
+ * de una orden son inmutables en la base: solo aquí, y solo en la base de pruebas, se
  * levanta ese candado para poder dejar todo como estaba.
  */
 export async function borrarCotizaciones(ids: readonly number[]): Promise<void> {
@@ -67,13 +68,24 @@ export async function borrarCotizaciones(ids: readonly number[]): Promise<void> 
   const ordenes = 'SELECT id FROM erp.ordenes_pedido WHERE cotizacion_id = ANY($1::bigint[])'
   try {
     await cliente.query('BEGIN')
+    const { rows: archivos } = await cliente.query<{ id: number }>(
+      `SELECT archivo_pdf_id AS id FROM erp.ordenes_pedido WHERE cotizacion_id = ANY($1::bigint[]) AND archivo_pdf_id IS NOT NULL
+       UNION
+       SELECT archivo_pdf_id FROM erp.orden_proveedor_documentos WHERE orden_id IN (${ordenes}) AND archivo_pdf_id IS NOT NULL`,
+      [ids],
+    )
     await cliente.query('ALTER TABLE erp.orden_items DISABLE TRIGGER orden_items_inmutable')
     await cliente.query('ALTER TABLE erp.orden_boxes DISABLE TRIGGER orden_boxes_inmutable')
+    await cliente.query(`DELETE FROM erp.revisiones_contables WHERE orden_id IN (${ordenes})`, [ids])
+    await cliente.query(`DELETE FROM erp.orden_partes_pago WHERE orden_id IN (${ordenes})`, [ids])
+    await cliente.query(`DELETE FROM erp.correos_salientes WHERE orden_id IN (${ordenes})`, [ids])
+    await cliente.query(`DELETE FROM erp.notificaciones WHERE entidad = 'ordenes_pedido' AND entidad_id IN (${ordenes})`, [ids])
     await cliente.query(`DELETE FROM erp.orden_items WHERE orden_id IN (${ordenes})`, [ids])
     await cliente.query(`DELETE FROM erp.orden_boxes WHERE orden_id IN (${ordenes})`, [ids])
     await cliente.query(`DELETE FROM erp.orden_proveedor_documentos WHERE orden_id IN (${ordenes})`, [ids])
     await cliente.query('DELETE FROM erp.ordenes_pedido WHERE cotizacion_id = ANY($1::bigint[])', [ids])
     await cliente.query('DELETE FROM erp.cotizaciones WHERE id = ANY($1::bigint[])', [ids])
+    await cliente.query('DELETE FROM erp.archivos WHERE id = ANY($1::bigint[])', [archivos.map((a) => a.id)])
     await cliente.query('ALTER TABLE erp.orden_items ENABLE TRIGGER orden_items_inmutable')
     await cliente.query('ALTER TABLE erp.orden_boxes ENABLE TRIGGER orden_boxes_inmutable')
     await cliente.query('COMMIT')

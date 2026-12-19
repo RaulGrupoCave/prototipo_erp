@@ -122,17 +122,26 @@ export function EditorCotizacion({ inicial, avisoInicial = null }: Props) {
         await guardarBorrador()
         setGuardado(completo)
       }
-      return api<{ cotizacion: DetalleCotizacion; orden: { id: number; numero: string } }>(
-        `/cotizaciones/${inicial.id}/aprobar`,
-        { metodo: 'POST' },
-      )
+      return api<{
+        cotizacion: DetalleCotizacion
+        orden: { id: number; numero: string }
+        /** Resultado del primer envío de los correos de la orden. */
+        correos: { enviados: number; conError: number }
+      }>(`/cotizaciones/${inicial.id}/aprobar`, { metodo: 'POST' })
     },
-    onSuccess: ({ cotizacion, orden }) => {
+    onSuccess: ({ cotizacion, orden, correos }) => {
       consultas.setQueryData(['cotizacion', cotizacion.id], cotizacion)
       void consultas.invalidateQueries({ queryKey: ['cotizaciones'] })
       void consultas.invalidateQueries({ queryKey: ['ordenes'] })
       void navegar(`/ordenes/${orden.id}`, {
-        state: { aviso: `Se aprobó ${cotizacion.numero} y se generó la orden de pedido ${orden.numero}.` },
+        state: {
+          aviso:
+            `Se aprobó ${cotizacion.numero} y se generó la orden de pedido ${orden.numero}. ` +
+            (correos.conError === 0
+              ? 'Se envió por correo al cliente, al vendedor y a los proveedores.'
+              : `${correos.conError === 1 ? 'Un correo no se pudo enviar' : `${correos.conError} correos no se pudieron enviar`}: ` +
+                'se reintentará automáticamente; revisa "Correos de la orden".'),
+        },
       })
     },
     onSettled: () => setConfirmando(null),

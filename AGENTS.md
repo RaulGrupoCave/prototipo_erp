@@ -24,7 +24,7 @@ Vendedor (cotización) → Orden de pedido + correos → Contabilidad (registro 
 4. **Implementar** solo lo aprobado, fase por fase.
 5. **Probar y documentar**: pruebas de la fase + actualizar `MEMORY.md` (y `CHANGELOG` cuando exista).
 
-> Estado actual: plan aprobado; **Fases 1 a 4 terminadas**. El estado al día está en `MEMORY.md` §1.
+> Estado actual: plan aprobado; **Fases 1 a 6 terminadas**. El estado al día está en `MEMORY.md` §1.
 
 ## 4. Restricciones (no negociables)
 

@@ -1,3 +1,4 @@
+import { sql } from 'kysely'
 import type { Db } from '../../db/conexion.ts'
 import type { TipoIdentificacion } from '../../comun/identificacion.ts'
 import type { ValorJson } from '../../db/tipos.generado.ts'
@@ -69,4 +70,47 @@ export async function actualizarCliente(trx: Db, id: number, valores: ValoresCli
 /** Guarda en el cliente el % de su última cotización aprobada (D23). */
 export async function guardarDescuento(trx: Db, id: number, descuentoPorcentaje: string): Promise<void> {
   await trx.updateTable('erp.clientes').set({ descuento_porcentaje: descuentoPorcentaje }).where('id', '=', id).execute()
+}
+
+/** El cliente con lo que asigna Contabilidad, bloqueado hasta el final de la transacción. */
+export function bloquearPorId(trx: Db, id: number) {
+  return trx
+    .selectFrom('erp.clientes')
+    .select([...COLUMNAS, 'tipo_cliente_id', 'vendedor_id', 'bodega_id', 'registrado_por', 'registrado_en'])
+    .where('id', '=', id)
+    .forUpdate()
+    .executeTakeFirst()
+}
+
+export interface AsignacionCliente {
+  tipo_cliente_id: number
+  vendedor_id: number
+  bodega_id: number
+}
+
+/**
+ * Deja al cliente REGISTRADO con sus datos revisados y lo que asignó Contabilidad. Quién y
+ * cuándo lo registró se guarda solo la primera vez; cada revisión posterior queda en
+ * `revisiones_contables` y en la auditoría.
+ */
+export async function marcarRegistrado(
+  trx: Db,
+  id: number,
+  valores: ValoresCliente & AsignacionCliente,
+  registradoPor: number,
+): Promise<void> {
+  const { tipo_cliente_id, vendedor_id, bodega_id, ...datos } = valores
+  await trx
+    .updateTable('erp.clientes')
+    .set({
+      ...paraGuardar(datos),
+      tipo_cliente_id,
+      vendedor_id,
+      bodega_id,
+      estado: 'REGISTRADO',
+      registrado_por: sql<number>`COALESCE(registrado_por, ${registradoPor})`,
+      registrado_en: sql<Date>`COALESCE(registrado_en, now())`,
+    })
+    .where('id', '=', id)
+    .execute()
 }

@@ -2,9 +2,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { PaginaLogin } from '../features/auth/PaginaLogin.tsx'
 import { conectarSesion } from '../features/auth/sesion.ts'
+import { PaginaContabilidad } from '../features/contabilidad/PaginaContabilidad.tsx'
+import { PaginaRegistroCliente } from '../features/contabilidad/PaginaRegistroCliente.tsx'
 import { PaginaCotizacion, PaginaCotizacionNueva } from '../features/cotizaciones/PaginaCotizacion.tsx'
 import { PaginaCotizaciones } from '../features/cotizaciones/PaginaCotizaciones.tsx'
 import { PaginaInicio } from '../features/inicio/PaginaInicio.tsx'
+import { RUTA_NOTIFICACIONES } from '../features/notificaciones/notificaciones.ts'
+import { PaginaNotificaciones } from '../features/notificaciones/PaginaNotificaciones.tsx'
 import { PaginaOrden } from '../features/ordenes/PaginaOrden.tsx'
 import { PaginaOrdenes } from '../features/ordenes/PaginaOrdenes.tsx'
 import { PaginaUsuarios } from '../features/usuarios/PaginaUsuarios.tsx'
@@ -71,10 +75,34 @@ const rutas = createBrowserRouter([
             ),
           },
           {
+            path: SECCIONES.contabilidad.ruta,
+            element: (
+              <RequierePermiso algunoDe={SECCIONES.contabilidad.permisos}>
+                <PaginaContabilidad />
+              </RequierePermiso>
+            ),
+          },
+          {
+            path: `${SECCIONES.contabilidad.ruta}/ordenes/:id`,
+            element: (
+              <RequierePermiso algunoDe={SECCIONES.contabilidad.permisos}>
+                <PaginaRegistroCliente />
+              </RequierePermiso>
+            ),
+          },
+          {
             path: SECCIONES.usuarios.ruta,
             element: (
               <RequierePermiso algunoDe={SECCIONES.usuarios.permisos}>
                 <PaginaUsuarios />
+              </RequierePermiso>
+            ),
+          },
+          {
+            path: RUTA_NOTIFICACIONES,
+            element: (
+              <RequierePermiso algunoDe={['notificacion.recibir']}>
+                <PaginaNotificaciones />
               </RequierePermiso>
             ),
           },

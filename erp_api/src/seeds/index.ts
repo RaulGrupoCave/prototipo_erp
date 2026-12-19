@@ -5,6 +5,7 @@ import argon2 from 'argon2'
 import { sql } from 'kysely'
 import { env, RAIZ_API } from '../config/env.ts'
 import type { Db } from '../db/conexion.ts'
+import { PLANTILLAS_PROVISIONALES, TIPOS_DE_CORREO } from '../modules/correo/plantillas.ts'
 import {
   BODEGAS,
   CLIENTES,
@@ -88,6 +89,16 @@ export async function sembrar(db: Db, opciones: OpcionesSiembra = {}): Promise<R
         .insertInto('erp.formas_pago')
         .values({ nombre })
         .onConflict((oc) => oc.column('nombre').doNothing())
+        .execute()
+    }
+
+    // ── Plantillas de correo (provisionales hasta recibir los formatos) ──
+    for (const tipo of TIPOS_DE_CORREO) {
+      const { asunto, cuerpoHtml } = PLANTILLAS_PROVISIONALES[tipo]
+      await trx
+        .insertInto('erp.plantillas_correo')
+        .values({ tipo, asunto, cuerpo_html: cuerpoHtml })
+        .onConflict((oc) => oc.column('tipo').doUpdateSet({ asunto, cuerpo_html: cuerpoHtml }))
         .execute()
     }
 

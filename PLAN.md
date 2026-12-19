@@ -1,7 +1,7 @@
 # PLAN — Prototipo ERP Positronics
 
-> Estado: **v5 — APROBADO (2026-12-18).** ✅ Fases 1, 2, 3 y 4 terminadas. Siguiente: Fase 5.
-> Última actualización: 2026-12-18 — implementada la Fase 4. Las decisiones técnicas tomadas al implementar están en `MEMORY.md` §3 (T1–T15), §3.1 (T16–T28) y §3.2 (T29–T43).
+> Estado: **v5 — APROBADO (2026-12-18).** ✅ Fases 1, 2, 3, 4, 5 y 6 terminadas. Siguiente: Fase 7.
+> Última actualización: 2026-12-19 — implementada la Fase 6. Las decisiones técnicas tomadas al implementar están en `MEMORY.md` §3 (T1–T15), §3.1 (T16–T28), §3.2 (T29–T43), §3.3 (T44–T57) y §3.4 (T58–T72).
 > Documentos relacionados: [AGENTS.md](AGENTS.md) (reglas de trabajo) · [MEMORY.md](MEMORY.md) (registro de decisiones).
 
 ---
@@ -69,10 +69,10 @@
 | Elemento | Estado actual |
 |---|---|
 | Repositorio | `positronics_erp/` (rama `dev`) |
-| Front-end | `erp_prototipo/` — Vite 8 + React 19 + TypeScript 6, **pnpm**, ESLint. `react-router` + `@tanstack/react-query`, CSS propio. Login, guardas de ruta, menú por permisos, Inicio y administración de usuarios (Fase 3); editor de cotización, detalle de cotización y de orden de pedido (Fase 4). |
-| Back-end | `erp_api/` — Fastify + Kysely + PostgreSQL. Migraciones y seeds (Fases 1–2); módulos `auth`, `usuarios`, `auditoria` (Fase 3); `sri`, `clientes`, `catalogo` (`CatalogoProvider` + `CatalogoLocal`), `cotizaciones` (crear, editar, aprobar, anular) y `ordenes` (consulta con líneas) (Fase 4). |
+| Front-end | `erp_prototipo/` — Vite 8 + React 19 + TypeScript 6, **pnpm**, ESLint. `react-router` + `@tanstack/react-query`, CSS propio. Login, guardas de ruta, menú por permisos, Inicio y administración de usuarios (Fase 3); editor de cotización, detalle de cotización y de orden de pedido (Fase 4); descarga del PDF y bitácora de correos en la orden, campana y pantalla de notificaciones (Fase 5); bandeja de Contabilidad, pantalla de registro del cliente (con condición de pago y alta de bodegas) y bloque "Registro en Contabilidad" en la orden (Fase 6). |
+| Back-end | `erp_api/` — Fastify + Kysely + PostgreSQL. Migraciones y seeds (Fases 1–2); módulos `auth`, `usuarios`, `auditoria` (Fase 3); `sri`, `clientes`, `catalogo` (`CatalogoProvider` + `CatalogoLocal`), `cotizaciones` (crear, editar, aprobar, anular) y `ordenes` (consulta con líneas) (Fase 4); `archivos` (almacenamiento en disco), `documentos` (PDF de la orden), `correo` (cola SMTP, plantillas, bitácora) y `notificaciones`, más el reintento automático en `jobs/` (Fase 5); `contabilidad` (registro del cliente de la orden y condición de pago) y `maestros` (alta de bodegas) (Fase 6). |
 | Base de datos | 36 tablas en `catalogo` y `erp`. Ver [erp_api/docs/base-de-datos.md](erp_api/docs/base-de-datos.md). |
-| Pruebas | Vitest en `erp_api/tests/`: estructura, reglas en BD, seeds, autenticación, permisos por rol, usuarios, visibilidad, cálculo, identificación / SRI y cotizaciones (180 pruebas). |
+| Pruebas | Vitest en `erp_api/tests/`: estructura, reglas en BD, seeds, autenticación, permisos por rol, usuarios, visibilidad, cálculo, identificación / SRI, cotizaciones, documentos (PDF), correos, notificaciones y contabilidad (267 pruebas). |
 | UI kit | **No existe** (CSS propio; ver §5). |
 
 Se respeta la estructura del front (Vite + React + TS + pnpm) y se agrega el back-end como módulo hermano, sin tocar la configuración base salvo lo necesario (proxy a la API).
@@ -363,9 +363,9 @@ Restricciones: trigger `Σ cantidad ≤ 4` por `box_id`; `CHECK (descuento_porce
 4.11 Edición en `BORRADOR`: productos, boxes, cantidades, descuento y datos del cliente.
 4.12 **"Aprobar"** → transacción: revalida stock, copia precios y **costos**, crea Orden de pedido, guarda el % en el cliente, genera el PDF y encola los correos.
 
-> Cómo quedó implementada: `MEMORY.md` §3.2 (T29–T43). De 4.12, **generar el PDF y encolar los correos se hace en la Fase 5** (ahí se instalan `pdfkit` y `nodemailer`); al aprobar ya se crea la orden con sus líneas y el total esperado por proveedor. También se agregó **anular** un borrador (estado `COT_ANULADA` de §1.4).
+> Cómo quedó implementada: `MEMORY.md` §3.2 (T29–T43). De 4.12, **generar el PDF y encolar los correos se completó en la Fase 5**; desde entonces aprobar hace todo lo que dice 4.12. También se agregó **anular** un borrador (estado `COT_ANULADA` de §1.4).
 
-### Fase 5 — Documentos, correos y notificaciones
+### Fase 5 — Documentos, correos y notificaciones ✅
 5.1 Generación de PDFs de la orden de pedido:
 - **PDF cliente / vendedor:** número, cliente, vendedor, líneas individuales, cada Posi Box con su contenido, precios de venta, descuento, desglose de IVA y totales.
 - **PDF por proveedor (D26, D27):** número de orden, **solo los productos de ese proveedor** (sueltos y los que van dentro de Posi Box, con cantidades totales) y **precio acordado**; sin precios de venta ni descuento del cliente.
@@ -375,11 +375,15 @@ Restricciones: trigger `Σ cantidad ≤ 4` por `box_id`; `CHECK (descuento_porce
 5.5 Módulo de **notificaciones en la app** (campana con contador, lista, marcar como leída).
 5.6 Bitácora de correos por orden.
 
-### Fase 6 — Contabilidad: registro de cliente
+> Cómo quedó implementada: `MEMORY.md` §3.3 (T44–T57). Los PDF y las plantillas de correo son **provisionales** (faltan los formatos). El módulo de notificaciones está completo, pero hoy solo avisa de un correo que no se pudo enviar; el aviso a Bodega de D13 se conecta en la Fase 7 (ver la pregunta 34 en §6).
+
+### Fase 6 — Contabilidad: registro de cliente ✅
 6.1 Bandeja de órdenes `OP_ENVIADA`.
 6.2 Revisión de lo ingresado por el vendedor; edición de datos; asignación de **Tipo de cliente**, **Vendedor** (precargado, editable solo por Contabilidad/Admin) y **Bodega** (default precargada; se pueden agregar más).
 6.3 Definir la **condición de pago** de la orden: **completo** o **por partes** (número de partes y monto de cada una; la suma debe igualar el total).
 6.4 Guardar → cliente `REGISTRADO`, orden `OP_CLIENTE_REGISTRADO`, auditoría.
+
+> Cómo quedó implementada: `MEMORY.md` §3.4 (T58–T72). "Se pueden agregar más" bodegas se resolvió como **alta de bodegas desde la pantalla de registro**; editar o desactivar maestros no está en ninguna fase (pregunta 35 en §6). Registrar no envía avisos (pregunta 34).
 
 ### Fase 7 — Pagos y revisión de Finanzas
 7.1 Bandeja de órdenes `OP_CLIENTE_REGISTRADO` con su condición de pago y saldo pendiente.
@@ -442,12 +446,17 @@ No se agregará ninguna librería de UI sin aprobación; por defecto CSS propio.
 
 ## 6. Preguntas abiertas
 
-**Ninguna.** Las preguntas 1–33 están respondidas (sección 0 y `MEMORY.md`). Si durante la implementación aparece un requisito no definido, se agrega aquí y se consulta antes de implementarlo.
+Las preguntas 1–33 están respondidas (sección 0 y `MEMORY.md`). Si durante la implementación aparece un requisito no definido, se agrega aquí y se consulta antes de implementarlo.
+
+| # | Pregunta | Dónde afecta | Mientras tanto |
+|---|---|---|---|
+| 34 | Además del aviso a Bodega (D13), ¿se avisa en la campana a **Contabilidad** cuando llega una orden nueva por registrar y a **Finanzas** cuando el cliente queda registrado? ¿Y al **vendedor** al que Contabilidad le asigna una orden que no cotizó él? | Fases 6 y 7 | No se avisa: cada área ve su bandeja de órdenes. La campana solo avisa al vendedor si un correo de su orden no se pudo enviar. |
+| 35 | La matriz de permisos (§2) incluye "Gestionar bodegas (y su encargado), tipos de cliente, formas de pago", pero ninguna fase tiene esa pantalla. ¿Se necesita poder **editar o desactivar** bodegas, **cambiar la bodega por defecto** y administrar tipos de cliente y formas de pago desde la aplicación? | Fases 6 y 7 | Solo se pueden **agregar bodegas** desde el registro del cliente (Fase 6). Tipos de cliente, formas de pago y la bodega por defecto salen de los datos de ejemplo (`pnpm db:seed`). |
 
 Pendientes que **no son preguntas** sino aprobaciones / insumos:
-- Confirmar los supuestos de implementación marcados **(confirmar)** en `MEMORY.md` §3 (estado `COT_APROBADA`, numeración que reinicia cada año, datos de ejemplo del catálogo), §3.1 (bloqueo a los 5 intentos con desbloqueo por un Admin, sesión de 12 h, contraseñas definidas por el Admin, aspecto visual provisional) y §3.2 (el Admin edita y aprueba cotizaciones de cualquier vendedor; el vendedor puede corregir datos de un cliente ya registrado; si un precio cambió no se aprueba sin revisar; un borrador se puede guardar vacío).
+- Confirmar los supuestos de implementación marcados **(confirmar)** en `MEMORY.md` §3 (estado `COT_APROBADA`, numeración que reinicia cada año, datos de ejemplo del catálogo), §3.1 (bloqueo a los 5 intentos con desbloqueo por un Admin, sesión de 12 h, contraseñas definidas por el Admin, aspecto visual provisional), §3.2 (el Admin edita y aprueba cotizaciones de cualquier vendedor; el vendedor puede corregir datos de un cliente ya registrado; si un precio cambió no se aprueba sin revisar; un borrador se puede guardar vacío), §3.3 (3 intentos automáticos de envío, uno por minuto; reenvía el vendedor de la orden o un Admin; el PDF del proveedor lo ven Admin, Contabilidad y Finanzas, y no lleva datos del cliente) y §3.4 (el registro no se corrige después de guardado; la identificación del cliente no se edita; de 2 a 12 partes de pago; al cambiar el vendedor la orden pasa al nuevo y la cotización queda con quien la hizo; el vendedor ve en su orden lo que definió Contabilidad; bodega nueva con código automático y encargado obligatorio).
 - Validar el servicio real del SRI (Fase 0.3) antes de usar `SRI_MODO=real`.
-- Formatos de los correos (el usuario los enviará; mientras tanto se usan plantillas provisionales).
+- Formatos de los correos **y del PDF de la orden** (el usuario los enviará; mientras tanto se usan plantillas y un diseño provisionales). También los datos de Positronics que deban ir en el PDF (RUC, dirección, logo).
 - Al pasar a producción: regla de partes de pago por tipo de cliente, servidor de correo real, ubicación definitiva del N.º de orden en la factura y conexión a la BD real del e-commerce.
 
 ---

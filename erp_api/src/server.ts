@@ -3,7 +3,8 @@ import { env } from './config/env.ts'
 import { crearDb, crearPool } from './db/conexion.ts'
 
 const db = crearDb(crearPool())
-const app = crearApp({ db })
+// Solo el servidor reintenta la cola de correos por su cuenta (las pruebas no).
+const app = crearApp({ db, reintentarCorreosCada: env.CORREO_REINTENTO_SEGUNDOS })
 
 async function cerrar() {
   await app.close()

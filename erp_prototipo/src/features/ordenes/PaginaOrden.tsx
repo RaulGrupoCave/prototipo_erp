@@ -2,11 +2,15 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { NoEncontrada } from '../../app/guardas.tsx'
 import { api, ErrorApi, mensajeDe } from '../../shared/api.ts'
+import { BotonDescarga } from '../../shared/BotonDescarga.tsx'
 import { DetalleDocumento } from '../../shared/DetalleDocumento.tsx'
 import { estadoLegible, formatoFechaHora } from '../../shared/formato.ts'
 import type { DetalleOrden } from '../../shared/tipos.ts'
 import { useAvisoDeNavegacion } from '../../shared/useAvisoDeNavegacion.ts'
 import { puede, useUsuario } from '../auth/sesion.ts'
+import { rutaDeRegistro } from '../contabilidad/contabilidad.ts'
+import { CorreosOrden } from './CorreosOrden.tsx'
+import { RegistroOrden } from './RegistroOrden.tsx'
 
 /** `/ordenes/:id`: la orden de pedido con sus líneas (copia inmutable de la cotización aprobada). */
 export function PaginaOrden() {
@@ -35,8 +39,9 @@ export function PaginaOrden() {
 
   const orden = consulta.data
   const estado = estadoLegible(orden.estado)
-  // Bodega ve órdenes pero no cotizaciones: a ella no se le ofrece el enlace.
-  const veCotizaciones = puede(usuario, 'orden.ver_propias', 'orden.ver_todas')
+  // Bodega ve órdenes pero no cotizaciones, y un vendedor al que Contabilidad le asignó la
+  // orden no ve la cotización de otro: a ellos no se les ofrece el enlace.
+  const veCotizaciones = puede(usuario, 'orden.ver_propias', 'orden.ver_todas') && orden.cotizacion.visible
 
   return (
     <>
@@ -45,21 +50,31 @@ export function PaginaOrden() {
           ← Órdenes de pedido
         </Link>
       </p>
-      <header className="cabecera">
-        <h1>
-          Orden de pedido <span className="rotulo">{orden.numero}</span>{' '}
-          <span className={`etiqueta etiqueta--${estado.tono}`}>{estado.texto}</span>
-        </h1>
-        <p className="cabecera__nota">
-          Generada el {formatoFechaHora(orden.creadaEn)} · Vendedor: {orden.vendedor.nombre} · Cotización{' '}
-          {veCotizaciones ? (
-            <Link className="enlace rotulo" to={`/cotizaciones/${orden.cotizacion.id}`}>
-              {orden.cotizacion.numero}
+      <header className="cabecera cabecera--con-accion">
+        <div>
+          <h1>
+            Orden de pedido <span className="rotulo">{orden.numero}</span>{' '}
+            <span className={`etiqueta etiqueta--${estado.tono}`}>{estado.texto}</span>
+          </h1>
+          <p className="cabecera__nota">
+            Generada el {formatoFechaHora(orden.creadaEn)} · Vendedor: {orden.vendedor.nombre} · Cotización{' '}
+            {veCotizaciones ? (
+              <Link className="enlace rotulo" to={`/cotizaciones/${orden.cotizacion.id}`}>
+                {orden.cotizacion.numero}
+              </Link>
+            ) : (
+              <span className="rotulo">{orden.cotizacion.numero}</span>
+            )}
+          </p>
+        </div>
+        <div className="acciones">
+          {orden.puedeRegistrarCliente && (
+            <Link className="boton boton--principal" to={rutaDeRegistro(orden.id)}>
+              Registrar cliente
             </Link>
-          ) : (
-            <span className="rotulo">{orden.cotizacion.numero}</span>
           )}
-        </p>
+          <BotonDescarga ruta={`/ordenes/${orden.id}/pdf`}>Descargar PDF</BotonDescarga>
+        </div>
       </header>
 
       {aviso && (
@@ -69,6 +84,16 @@ export function PaginaOrden() {
       )}
 
       <DetalleDocumento documento={orden} />
+
+      {orden.registro && (
+        <div className="documento__siguiente">
+          <RegistroOrden registro={orden.registro} />
+        </div>
+      )}
+
+      <div className="documento__siguiente">
+        <CorreosOrden ordenId={orden.id} />
+      </div>
     </>
   )
 }

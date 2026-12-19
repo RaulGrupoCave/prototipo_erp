@@ -6,6 +6,7 @@ import { alcanceDeOrdenes } from '../auth/visibilidad.ts'
 import type { CatalogoProvider } from '../catalogo/catalogo.provider.ts'
 import { guardarDescuento } from '../clientes/clientes.repository.ts'
 import type { ServicioClientes } from '../clientes/clientes.service.ts'
+import type { ServicioCorreo } from '../correo/correo.service.ts'
 import * as ordenes from '../ordenes/ordenes.repository.ts'
 import { armarCotizacion, costoEsperadoPorProveedor, type CotizacionArmada, mensajeDeFaltantes } from './armado.ts'
 import type { ContenidoCotizacion, DatosGuardarCotizacion } from './cotizaciones.esquemas.ts'
@@ -47,9 +48,10 @@ interface Dependencias {
   db: Db
   catalogo: CatalogoProvider
   clientes: ServicioClientes
+  correo: Pick<ServicioCorreo, 'encolarDeOrden' | 'enviarPendientes'>
 }
 
-export function crearServicioCotizaciones({ db, catalogo, clientes }: Dependencias) {
+export function crearServicioCotizaciones({ db, catalogo, clientes, correo }: Dependencias) {
   /**
    * Quién puede cambiar una cotización: su vendedor, o un Administrador (PLAN §2).
    * Verla no basta: Contabilidad y Finanzas ven todas, pero no las editan.
@@ -207,9 +209,11 @@ export function crearServicioCotizaciones({ db, catalogo, clientes }: Dependenci
      * Aprueba la cotización y crea su orden de pedido (PLAN 4.12), todo en una transacción:
      * revalida el stock, vuelve a copiar precios y costos del catálogo, crea la orden con
      * sus líneas (copia inmutable), calcula lo que se espera que facture cada proveedor y
-     * guarda el % de descuento en el cliente (D23).
+     * guarda el % de descuento en el cliente (D23), genera los PDF y encola los correos
+     * para el cliente, el vendedor y cada proveedor.
      *
-     * El PDF de la orden y los correos a cliente, vendedor y proveedores son de la Fase 5.
+     * Los correos se envían DESPUÉS, con la orden ya confirmada: si el correo falla, la
+     * orden no se revierte; el correo queda en ERROR y se puede reenviar (PLAN 5.2).
      */
     async aprobar(usuario: UsuarioSesion, id: number) {
       const antes = await cabeceraModificable(usuario, id)
@@ -283,6 +287,8 @@ export function crearServicioCotizaciones({ db, catalogo, clientes }: Dependenci
         await ordenes.copiarLineas(trx, creada.id, armada)
         await ordenes.insertarDocumentosDeProveedor(trx, creada.id, costoEsperadoPorProveedor(armada))
         await guardarDescuento(trx, actual.cliente_id, armada.descuentoPorcentaje)
+        // PDF de la orden (cliente / vendedor), un PDF por proveedor y sus correos en cola.
+        await correo.encolarDeOrden(trx, creada.id)
 
         await registrarAuditoria(trx, {
           usuarioId: usuario.id,
@@ -310,7 +316,10 @@ export function crearServicioCotizaciones({ db, catalogo, clientes }: Dependenci
         return creada
       })
 
-      return { cotizacion: await obtener(usuario, id), orden }
+      // Primer intento de envío, ya fuera de la transacción. Lo que no salga lo reintenta la cola.
+      const correos = await correo.enviarPendientes({ ordenId: orden.id })
+
+      return { cotizacion: await obtener(usuario, id), orden, correos }
     },
 
     /** Anula un borrador (PLAN §1.4). No se borra: queda como COT_ANULADA. */

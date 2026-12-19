@@ -21,9 +21,12 @@ export function validar<T>(esquema: z.ZodType<T>, datos: unknown, { rutaCompleta
   throw datosInvalidos(campos)
 }
 
-/** Identificador numérico de la ruta (`/usuarios/:id`). Si no es válido, el recurso no existe. */
-export function idDeRuta(parametros: unknown, que: string): number {
-  const valor = (parametros as { id?: unknown } | null)?.id
+/**
+ * Identificador numérico de la ruta (`/usuarios/:id`). Si no es válido, el recurso no existe.
+ * `nombre` es el del parámetro cuando la ruta lleva más de uno (`/ordenes/:id/correos/:correoId`).
+ */
+export function idDeRuta(parametros: unknown, que: string, nombre = 'id'): number {
+  const valor = (parametros as Record<string, unknown> | null)?.[nombre]
   const id = typeof valor === 'string' && /^[1-9]\d{0,14}$/.test(valor) ? Number(valor) : Number.NaN
   if (!Number.isSafeInteger(id)) throw noEncontrado(que)
   return id

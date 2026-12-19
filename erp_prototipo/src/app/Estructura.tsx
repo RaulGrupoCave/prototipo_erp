@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router'
-import { useCerrarSesion, useUsuario } from '../features/auth/sesion.ts'
+import { puede, useCerrarSesion, useUsuario } from '../features/auth/sesion.ts'
+import { Campana } from '../features/notificaciones/Campana.tsx'
 import { NOMBRE_ROL } from '../shared/tipos.ts'
 import { seccionesDe } from './navegacion.ts'
 import './Estructura.css'
@@ -27,6 +28,7 @@ export function Estructura() {
               {seccion.titulo}
             </NavLink>
           ))}
+          {puede(usuario, 'notificacion.recibir') && <Campana />}
         </nav>
 
         <div className="barra__usuario">

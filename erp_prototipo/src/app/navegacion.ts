@@ -23,6 +23,11 @@ export const SECCIONES = {
     titulo: 'Órdenes de pedido',
     permisos: ['orden.ver_propias', 'orden.ver_todas', 'orden.ver_despacho'],
   },
+  contabilidad: {
+    ruta: '/contabilidad',
+    titulo: 'Registro de clientes',
+    permisos: ['cliente.registrar'],
+  },
   usuarios: {
     ruta: '/usuarios',
     titulo: 'Usuarios',

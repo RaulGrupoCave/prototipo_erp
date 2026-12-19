@@ -822,14 +822,17 @@ describe('Aprobar la cotización → Orden de pedido (4.12)', () => {
       .where('d.orden_id', '=', orden.id)
       .orderBy('pr.ruc')
       .execute()
+    // Cada proveedor queda además con su propio PDF (Fase 5; se revisa en correos.test.ts).
+    const pdf = expect.any(Number) as unknown
     expect(filas).toEqual([
       // Pacífico: CAB-001 → 3.10 × 2 por box × 2 boxes
-      { ruc: '0999900038001', total_costo_esperado: '12.40', archivo_pdf_id: null },
+      { ruc: '0999900038001', total_costo_esperado: '12.40', archivo_pdf_id: pdf },
       // Andina: AUD-001 → 24.00 × 2
-      { ruc: '1799900013001', total_costo_esperado: '48.00', archivo_pdf_id: null },
+      { ruc: '1799900013001', total_costo_esperado: '48.00', archivo_pdf_id: pdf },
       // ElectroQuito: (CAR-001 8.20 + BAT-001 17.00) × 2 boxes
-      { ruc: '1799900021001', total_costo_esperado: '50.40', archivo_pdf_id: null },
+      { ruc: '1799900021001', total_costo_esperado: '50.40', archivo_pdf_id: pdf },
     ])
+    expect(new Set(filas.map((f) => f.archivo_pdf_id)).size).toBe(3)
   })
 
   it('guarda en el cliente el % de la cotización aprobada, para precargarlo en la siguiente (D23)', async () => {

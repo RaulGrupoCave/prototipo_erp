@@ -4,6 +4,8 @@ import { sql } from 'kysely'
 import { cuerpoDeError, ErrorApp } from './comun/errores.ts'
 import { env } from './config/env.ts'
 import type { Db } from './db/conexion.ts'
+import { iniciarColaDeCorreos } from './jobs/cola-correos.ts'
+import { type Almacen, crearAlmacen } from './modules/archivos/almacen.ts'
 import { rutasAuth } from './modules/auth/auth.routes.ts'
 import { crearServicioAuth } from './modules/auth/auth.service.ts'
 import { crearGuardas } from './modules/auth/autorizacion.ts'
@@ -14,8 +16,19 @@ import { rutasCatalogo } from './modules/catalogo/catalogo.routes.ts'
 import { crearServicioCatalogo } from './modules/catalogo/catalogo.service.ts'
 import { rutasClientes } from './modules/clientes/clientes.routes.ts'
 import { crearServicioClientes } from './modules/clientes/clientes.service.ts'
+import { rutasContabilidad } from './modules/contabilidad/contabilidad.routes.ts'
+import { crearServicioContabilidad } from './modules/contabilidad/contabilidad.service.ts'
+import { rutasCorreo } from './modules/correo/correo.routes.ts'
+import { type ConfigCorreo, crearServicioCorreo } from './modules/correo/correo.service.ts'
+import { crearTransporteSmtp, type TransporteCorreo } from './modules/correo/transporte.ts'
 import { rutasCotizaciones } from './modules/cotizaciones/cotizaciones.routes.ts'
 import { crearServicioCotizaciones } from './modules/cotizaciones/cotizaciones.service.ts'
+import { rutasDocumentos } from './modules/documentos/documentos.routes.ts'
+import { crearServicioDocumentos } from './modules/documentos/documentos.service.ts'
+import { rutasMaestros } from './modules/maestros/maestros.routes.ts'
+import { crearServicioMaestros } from './modules/maestros/maestros.service.ts'
+import { rutasNotificaciones } from './modules/notificaciones/notificaciones.routes.ts'
+import { crearServicioNotificaciones } from './modules/notificaciones/notificaciones.service.ts'
 import { rutasOrdenes } from './modules/ordenes/ordenes.routes.ts'
 import { crearServicioOrdenes } from './modules/ordenes/ordenes.service.ts'
 import type { AdaptadorSri } from './modules/sri/sri.adaptador.ts'
@@ -34,6 +47,17 @@ export interface Dependencias {
   catalogo?: CatalogoProvider
   /** Acceso al SRI; por defecto el que indique `SRI_MODO` (`mock` o `real`). */
   sri?: AdaptadorSri
+  /** Por dónde sale el correo; por defecto SMTP según el `.env`. Las pruebas usan uno en memoria. */
+  correo?: TransporteCorreo
+  /** Ajustes del correo (remitente, intentos); por defecto salen del `.env`. */
+  configCorreo?: Partial<ConfigCorreo>
+  /** Dónde se guardan los archivos; por defecto la carpeta `ALMACENAMIENTO_DIR`. */
+  almacen?: Almacen
+  /**
+   * Segundos entre reintentos automáticos de la cola de correos. Sin valor, no hay
+   * reintento automático: lo activa el servidor (`server.ts`), no las pruebas.
+   */
+  reintentarCorreosCada?: number
 }
 
 /** Construye la aplicación (sin abrir el puerto) para poder probarla. */
@@ -43,6 +67,10 @@ export function crearApp({
   reloj = () => new Date(),
   catalogo = crearCatalogoLocal(db),
   sri = adaptadorSriDesdeEnv(),
+  correo = crearTransporteSmtp(),
+  configCorreo,
+  almacen = crearAlmacen(),
+  reintentarCorreosCada,
 }: Dependencias): FastifyInstance {
   const app = Fastify({ logger: false })
   const config: ConfigAuth = { ...configAuthDesdeEnv(), ...auth }
@@ -89,8 +117,38 @@ export function crearApp({
   rutasSri(app, { servicio: servicioSri, guardas })
   rutasClientes(app, { servicio: servicioClientes, guardas })
   rutasCatalogo(app, { servicio: crearServicioCatalogo({ catalogo }), guardas })
-  rutasCotizaciones(app, { servicio: crearServicioCotizaciones({ db, catalogo, clientes: servicioClientes }), guardas })
+
+  // Documentos, correos y notificaciones (Fase 5).
+  const servicioNotificaciones = crearServicioNotificaciones({ db })
+  const servicioDocumentos = crearServicioDocumentos({ db, almacen })
+  const servicioCorreo = crearServicioCorreo({
+    db,
+    transporte: correo,
+    almacen,
+    documentos: servicioDocumentos,
+    notificaciones: servicioNotificaciones,
+    ...(configCorreo ? { config: configCorreo } : {}),
+    reloj,
+  })
+  rutasNotificaciones(app, { servicio: servicioNotificaciones, guardas })
+  rutasDocumentos(app, { servicio: servicioDocumentos, guardas })
+  rutasCorreo(app, { servicio: servicioCorreo, guardas })
+
+  rutasCotizaciones(app, {
+    servicio: crearServicioCotizaciones({ db, catalogo, clientes: servicioClientes, correo: servicioCorreo }),
+    guardas,
+  })
   rutasOrdenes(app, { servicio: crearServicioOrdenes({ db }), guardas })
+
+  // Contabilidad: registro del cliente de la orden y condición de pago (Fase 6).
+  rutasMaestros(app, { servicio: crearServicioMaestros({ db }), guardas })
+  rutasContabilidad(app, { servicio: crearServicioContabilidad({ db, clientes: servicioClientes }), guardas })
+
+  if (reintentarCorreosCada !== undefined) {
+    const detenerCola = iniciarColaDeCorreos(servicioCorreo, reintentarCorreosCada)
+    app.addHook('onClose', async () => detenerCola())
+  }
+  app.addHook('onClose', async () => correo.cerrar?.())
 
   return app
 }

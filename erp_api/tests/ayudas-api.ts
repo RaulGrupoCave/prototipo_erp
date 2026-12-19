@@ -4,26 +4,54 @@ import { crearApp, type Dependencias } from '../src/app.ts'
 import { crearDb, crearPool, type Db } from '../src/db/conexion.ts'
 import { COOKIE_ACCESO } from '../src/modules/auth/autorizacion.ts'
 import { hashContrasena } from '../src/modules/auth/contrasenas.ts'
+import type { MensajeCorreo, TransporteCorreo } from '../src/modules/correo/transporte.ts'
 import type { UsuarioSesion } from '../src/modules/auth/permisos.ts'
 import { USUARIOS } from '../src/seeds/datos.ts'
 
 /** Contraseña de los usuarios de ejemplo durante las pruebas: aleatoria y solo en memoria. */
 export const CLAVE = randomBytes(12).toString('base64url')
 
+/** Correo de las pruebas: no sale nada a la red; lo "enviado" queda en memoria para revisarlo. */
+export interface CorreoDePrueba extends TransporteCorreo {
+  enviados: MensajeCorreo[]
+  /** Si devuelve un texto, el envío de ese mensaje falla con ese motivo (servidor de correo caído…). */
+  fallarSi: ((mensaje: MensajeCorreo) => string | null) | null
+}
+
+export function crearCorreoDePrueba(): CorreoDePrueba {
+  const correo: CorreoDePrueba = {
+    enviados: [],
+    fallarSi: null,
+    async enviar(mensaje) {
+      const motivo = correo.fallarSi?.(mensaje) ?? null
+      if (motivo !== null) throw new Error(motivo)
+      correo.enviados.push(mensaje)
+    },
+  }
+  return correo
+}
+
 export interface Entorno {
   app: FastifyInstance
   db: Db
+  /** Lo que la API "envió" por correo durante la prueba. */
+  correo: CorreoDePrueba
   cerrar: () => Promise<void>
 }
 
-/** API real (misma `crearApp` que usa el servidor) contra la base de pruebas. */
-export async function prepararApi(opciones: Omit<Dependencias, 'db'> = {}): Promise<Entorno> {
+/**
+ * API real (misma `crearApp` que usa el servidor) contra la base de pruebas. El correo
+ * nunca sale a la red: va al transporte en memoria de `entorno.correo`.
+ */
+export async function prepararApi(opciones: Omit<Dependencias, 'db' | 'correo'> = {}): Promise<Entorno> {
   const db = crearDb(crearPool())
-  const app = crearApp({ db, ...opciones })
+  const correo = crearCorreoDePrueba()
+  const app = crearApp({ db, correo, ...opciones })
   await app.ready()
   return {
     app,
     db,
+    correo,
     cerrar: async () => {
       await app.close()
       await db.destroy()

@@ -187,8 +187,139 @@ export interface DetalleCotizacion extends DetalleDocumento {
   puedeAprobar: boolean
 }
 
+export type CondicionPago = 'COMPLETO' | 'POR_PARTES'
+
+/** Lo que definió Contabilidad al registrar al cliente de una orden (Fase 6). */
+export interface RegistroOrden {
+  tipoCliente: string | null
+  bodega: { id: number; codigo: string; nombre: string }
+  condicionPago: CondicionPago
+  /** Solo en un pago por partes; la suma es el total de la orden. */
+  partes: { numero: number; monto: string }[]
+  registradoPor: string | null
+  registradoEn: string | null
+  observacion: string | null
+  /** Si Contabilidad cambió el vendedor de la orden, quién era antes. */
+  vendedorAnterior: string | null
+}
+
 export interface DetalleOrden extends DetalleDocumento {
-  cotizacion: { id: number; numero: string }
+  /** `visible`: si este usuario puede abrir la cotización de origen. */
+  cotizacion: { id: number; numero: string; visible: boolean }
+  /** `null` mientras Contabilidad no registra al cliente. */
+  registro: RegistroOrden | null
+  /** Lo que este usuario puede hacer; la API lo vuelve a comprobar. */
+  puedeRegistrarCliente: boolean
+}
+
+// ── Contabilidad: registro del cliente de una orden (Fase 6) ─────────────────
+export interface Opcion {
+  id: number
+  nombre: string
+}
+
+export interface Bodega {
+  id: number
+  codigo: string
+  nombre: string
+  direccion: string | null
+  /** La que se precarga al registrar a un cliente. */
+  esDefault: boolean
+  /** Quien recibe el aviso cuando hay una orden por despachar. */
+  encargado: Opcion | null
+}
+
+/** Datos del contribuyente que respondió el SRI cuando se cotizó. */
+export interface DatosSri {
+  razonSocial: string
+  direccion: string | null
+  ciudad: string | null
+  email: string | null
+}
+
+/** Lo que necesita la pantalla de registro (`GET /ordenes/:id/registro-cliente`). */
+export interface RegistroCliente {
+  orden: { id: number; numero: string; estado: string; totalPagar: string; creadaEn: string }
+  cliente: {
+    id: number
+    tipoIdentificacion: 'RUC' | 'CEDULA'
+    identificacion: string
+    razonSocial: string
+    direccion: string | null
+    ciudad: string | null
+    email: string
+    telefono: string | null
+    estado: 'PRE_REGISTRO' | 'REGISTRADO'
+    /** El vendedor cambió algo de lo que respondió el SRI. */
+    datosCorregidos: boolean
+    sri: DatosSri | null
+  }
+  vendedor: Opcion
+  /** Precargas: lo que el cliente ya tenía, o la bodega por defecto. */
+  tipoClienteId: number | null
+  bodegaId: number | null
+  opciones: { tiposCliente: Opcion[]; bodegas: Bodega[]; vendedores: Opcion[]; encargados: Opcion[] }
+  limites: { minPartes: number; maxPartes: number }
+  puedeRegistrar: boolean
+  puedeCambiarVendedor: boolean
+  puedeAgregarBodega: boolean
+}
+
+/** Vista previa de un pago por partes (`POST /ordenes/:id/registro-cliente/partes`). */
+export interface CalculoPartes {
+  total: string
+  suma: string
+  /** Cuánto falta o sobra para llegar al total. */
+  diferencia: string
+  estado: 'CUADRA' | 'FALTA' | 'SOBRA'
+  /** El total repartido en ese mismo número de partes iguales. */
+  partesIguales: string[]
+}
+
+// ── Correos de una orden y notificaciones (Fase 5) ───────────────────────────
+export type TipoCorreo = 'ORDEN_CLIENTE' | 'ORDEN_VENDEDOR' | 'ORDEN_PROVEEDOR' | 'AVISO_BODEGA'
+export type EstadoCorreo = 'PENDIENTE' | 'ENVIADO' | 'ERROR'
+
+/** Un correo de la bitácora de una orden. */
+export interface CorreoOrden {
+  id: number
+  tipo: TipoCorreo
+  /** Solo en el correo de un proveedor. */
+  proveedor: { id: number; nombre: string } | null
+  destinatario: string
+  asunto: string
+  estado: EstadoCorreo
+  intentos: number
+  /** Motivo del último fallo, si no salió. */
+  error: string | null
+  enviadoEn: string | null
+  creadoEn: string
+  /** Ruta de la API del PDF adjunto; `null` si este usuario no puede verlo. */
+  adjunto: string | null
+}
+
+export interface BitacoraCorreos {
+  correos: CorreoOrden[]
+  /** Si este usuario puede reenviar los que no salieron; la API lo vuelve a comprobar. */
+  puedeReenviar: boolean
+}
+
+export interface Notificacion {
+  id: number
+  tipo: string
+  titulo: string
+  mensaje: string
+  /** A qué lleva el aviso, p. ej. `ordenes_pedido` + su id. */
+  entidad: string | null
+  entidadId: number | null
+  leida: boolean
+  creadaEn: string
+}
+
+/** Lo que muestra la campana: las últimas notificaciones y cuántas faltan por leer. */
+export interface BandejaNotificaciones {
+  notificaciones: Notificacion[]
+  noLeidas: number
 }
 
 export const NOMBRE_ROL: Record<CodigoRol, string> = {

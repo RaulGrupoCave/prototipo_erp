@@ -44,3 +44,11 @@ export const esquemaDatosCliente = z.object(
 )
 
 export type DatosCliente = z.infer<typeof esquemaDatosCliente>
+
+/**
+ * Lo que Contabilidad revisa y corrige al registrar al cliente (PLAN 6.2). La
+ * identificación no se cambia: es la que identifica al cliente y ya salió en la orden.
+ */
+export const esquemaDatosRegistroCliente = esquemaDatosCliente.omit({ identificacion: true })
+
+export type DatosRegistroCliente = z.infer<typeof esquemaDatosRegistroCliente>

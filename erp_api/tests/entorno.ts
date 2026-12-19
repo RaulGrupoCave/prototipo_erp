@@ -13,3 +13,5 @@ process.env.NODE_ENV = 'test'
 process.env.SRI_MODO = 'mock'
 // Las pruebas nunca usan una contraseña fija para los usuarios de ejemplo.
 delete process.env.SEED_PASSWORD_USUARIOS
+// Los archivos que generan las pruebas van a una carpeta propia, que se borra al terminar.
+process.env.ALMACENAMIENTO_DIR = 'almacenamiento/pruebas'

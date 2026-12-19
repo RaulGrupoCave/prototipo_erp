@@ -42,6 +42,25 @@ const esquema = z
     IMAP_HOST: texto('localhost'),
     IMAP_PORT: puerto(3143),
 
+    // ── Correo saliente (Fase 5) ──
+    /** Usuario y contraseña del servidor SMTP. GreenMail no los pide; un servidor real sí. */
+    SMTP_USER: z.preprocess(vacioComoAusente, z.string().optional()),
+    SMTP_PASSWORD: z.preprocess(vacioComoAusente, z.string().optional()),
+    /** `true` = conexión cifrada desde el inicio (puerto 465). Con otros puertos se usa STARTTLS si el servidor lo ofrece. */
+    SMTP_SEGURO: z.preprocess(vacioComoAusente, z.enum(['true', 'false']).default('false')),
+    /** Remitente de los correos que envía el ERP. */
+    CORREO_REMITENTE: texto('Positronics ERP <no-responder@positronics.test>'),
+    /** Intentos automáticos por correo; después queda en ERROR hasta que alguien lo reenvíe. */
+    CORREO_MAX_INTENTOS: entero(3, 1, 20),
+    /** Cada cuántos segundos la cola reintenta los correos que no salieron. */
+    CORREO_REINTENTO_SEGUNDOS: entero(60, 5, 86_400),
+    /** Segundos que se espera al servidor SMTP antes de dar el envío por fallido. */
+    CORREO_TIMEOUT_SEGUNDOS: entero(10, 1, 120),
+
+    // ── Archivos (Fase 5) ──
+    /** Carpeta donde se guardan los PDF y archivos subidos; relativa a `erp_api/` si no es absoluta. */
+    ALMACENAMIENTO_DIR: texto('almacenamiento'),
+
     // ── Autenticación (Fase 3) ──
     /** Secreto con el que se firman los JWT de acceso. Obligatorio en producción. */
     JWT_SECRET: z.preprocess(

@@ -177,8 +177,9 @@ p {
   font-weight: 600;
 }
 
-.campo input:not([type='checkbox']),
+.campo input:not([type='checkbox'], [type='radio']),
 .campo textarea,
+.campo select,
 .entrada-numero {
   width: 100%;
   min-height: 2.5rem;
@@ -213,6 +214,7 @@ p {
 
 .campo input[aria-invalid='true'],
 .campo textarea[aria-invalid='true'],
+.campo select[aria-invalid='true'],
 .entrada-numero[aria-invalid='true'] {
   border-color: var(--error);
   box-shadow: inset 0 0 0 1px var(--error);
@@ -361,6 +363,11 @@ p {
   white-space: nowrap;
 }
 
+/* Fecha y hora en un solo renglón. */
+.tabla__fecha {
+  white-space: nowrap;
+}
+
 .tabla__secundario {
   display: block;
   color: var(--tinta-suave);
@@ -375,6 +382,13 @@ p {
 
 .tabla__acciones .boton + .boton {
   margin-left: 0.4rem;
+}
+
+/* Motivo por el que no salió un correo: texto técnico, puede ser largo. */
+.correo__motivo {
+  max-width: 24rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* Tabla dentro de otro bloque (contenido de una Posi Box): sin marco propio. */
@@ -523,6 +537,11 @@ p {
 
 .documento__observacion {
   margin-top: 1rem;
+}
+
+/* Bloque a todo el ancho debajo del documento (p. ej. los correos de la orden). */
+.documento__siguiente {
+  margin-top: 1.25rem;
 }
 
 @media (max-width: 1000px) {
