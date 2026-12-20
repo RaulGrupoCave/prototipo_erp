@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../shared/api.ts'
-import type { BandejaNotificaciones, Notificacion } from '../../shared/tipos.ts'
+import type { BandejaNotificaciones, Notificacion, Usuario } from '../../shared/tipos.ts'
+import { puede } from '../auth/sesion.ts'
+import { rutaDeEmpaque } from '../bodega/bodega.ts'
 
 export const CLAVE_NOTIFICACIONES = ['notificaciones'] as const
 export const RUTA_NOTIFICACIONES = '/notificaciones'
@@ -35,8 +37,12 @@ export function useMarcarTodasLeidas() {
 }
 
 /** Pantalla a la que lleva una notificación, si lleva a alguna. */
-export function destinoDe(notificacion: Notificacion): { ruta: string; texto: string } | null {
+export function destinoDe(notificacion: Notificacion, usuario: Usuario): { ruta: string; texto: string } | null {
   if (notificacion.entidad === 'ordenes_pedido' && notificacion.entidadId !== null) {
+    // El aviso de "lista para despachar" lleva a Bodega directo a la orden de empaque.
+    if (notificacion.tipo === 'DESPACHO_APROBADO' && puede(usuario, 'despacho.registrar')) {
+      return { ruta: rutaDeEmpaque(notificacion.entidadId), texto: 'Abrir la orden de empaque' }
+    }
     return { ruta: `/ordenes/${notificacion.entidadId}`, texto: 'Abrir la orden' }
   }
   return null

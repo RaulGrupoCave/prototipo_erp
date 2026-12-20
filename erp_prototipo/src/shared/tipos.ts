@@ -226,6 +226,18 @@ export interface ResumenFinanzas {
   despacho: DecisionDespacho | null
 }
 
+/** El despacho de una orden (Fase 8): lo registra Bodega con transportista y número de guía. */
+export interface DespachoRegistrado {
+  id: number
+  transportista: string
+  numeroGuia: string
+  observacion: string | null
+  /** Bodega de la que salió el pedido. */
+  bodega: { id: number; codigo: string; nombre: string }
+  por: string
+  en: string
+}
+
 export interface DetalleOrden extends DetalleDocumento {
   /** `visible`: si este usuario puede abrir la cotización de origen. */
   cotizacion: { id: number; numero: string; visible: boolean }
@@ -233,9 +245,14 @@ export interface DetalleOrden extends DetalleDocumento {
   registro: RegistroOrden | null
   /** `null` mientras Contabilidad no registra al cliente. */
   finanzas: ResumenFinanzas | null
+  /** `null` mientras Bodega no despacha la orden. */
+  despacho: DespachoRegistrado | null
   /** Lo que este usuario puede hacer; la API lo vuelve a comprobar. */
   puedeRegistrarCliente: boolean
   puedeGestionarPagos: boolean
+  /** Puede abrir la orden de empaque de Bodega (despacho aprobado o ya despachada). */
+  puedeVerEmpaque: boolean
+  puedeDespachar: boolean
 }
 
 // ── Contabilidad: registro del cliente de una orden (Fase 6) ─────────────────
@@ -363,6 +380,67 @@ export interface FinanzasOrden {
 export interface AprobacionDespacho {
   finanzas: FinanzasOrden
   aviso: { encargado: Opcion | null; correoEnviado: boolean }
+}
+
+// ── Bodega: orden de empaque y despacho (Fase 8) ─────────────────────────────
+/** Una orden en la bandeja de Bodega (`GET /bodega/ordenes`): su despacho ya está aprobado. */
+export interface OrdenPorDespachar {
+  id: number
+  numero: string
+  estado: string
+  creadaEn: string
+  cliente: { id: number; identificacion: string; nombre: string; ciudad: string | null }
+  vendedor: Opcion
+  bodega: { id: number; codigo: string; nombre: string } | null
+  /** La aprobación de Finanzas que la dejó lista, con su comentario para Bodega. */
+  aprobacion: { por: string; en: string; comentario: string | null }
+  /** Unidades de producto que salen (sueltas + dentro de Posi Box) y Posi Box que hay que armar. */
+  unidades: number
+  boxes: number
+}
+
+/** Un producto de la orden de empaque. No lleva precios. */
+export interface ProductoDeEmpaque {
+  productoId: number
+  sku: string
+  nombre: string
+  cantidad: number
+}
+
+export interface BoxDeEmpaque {
+  tipo: TipoBox
+  nombre: string
+  /** N.º de boxes iguales que hay que armar. */
+  cantidad: number
+  unidadesPorBox: number
+  /** `cantidad`: unidades en cada box; `cantidadTotal`: para armar todas. */
+  items: (ProductoDeEmpaque & { cantidadTotal: number })[]
+}
+
+/** Lo que necesita la pantalla de Bodega (`GET /ordenes/:id/empaque`). Las cuentas las hace la API. */
+export interface OrdenDeEmpaque {
+  orden: { id: number; numero: string; estado: string; creadaEn: string }
+  cliente: {
+    id: number
+    tipoIdentificacion: 'RUC' | 'CEDULA'
+    identificacion: string
+    nombre: string
+    direccion: string | null
+    ciudad: string | null
+    telefono: string | null
+  }
+  vendedor: Opcion
+  bodega: { id: number; codigo: string; nombre: string; direccion: string | null } | null
+  aprobacion: { por: string; en: string; comentario: string | null } | null
+  /** Productos que van sueltos, fuera de las Posi Box. */
+  sueltos: ProductoDeEmpaque[]
+  boxes: BoxDeEmpaque[]
+  /** Total por producto: sueltas + dentro de Posi Box × N.º de boxes. */
+  productos: { productoId: number; sku: string; nombre: string; sueltas: number; enBoxes: number; total: number }[]
+  totales: { unidades: number; boxes: number; productosDistintos: number }
+  /** `null` mientras no se despacha. */
+  despacho: DespachoRegistrado | null
+  puedeDespachar: boolean
 }
 
 // ── Correos de una orden y notificaciones (Fase 5) ───────────────────────────

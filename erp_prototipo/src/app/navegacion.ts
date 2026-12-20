@@ -33,6 +33,11 @@ export const SECCIONES = {
     titulo: 'Pagos y despacho',
     permisos: ['pago.registrar', 'despacho.aprobar'],
   },
+  bodega: {
+    ruta: '/bodega',
+    titulo: 'Despachos',
+    permisos: ['despacho.registrar'],
+  },
   usuarios: {
     ruta: '/usuarios',
     titulo: 'Usuarios',

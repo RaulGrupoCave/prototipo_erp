@@ -59,7 +59,7 @@ export async function uno<T extends pg.QueryResultRow>(
 /**
  * Borra cotizaciones creadas por una prueba, con sus órdenes de pedido y todo lo que
  * cuelga de ellas (correos, avisos, PDF, revisión contable, partes de pago, pagos con sus
- * comprobantes y decisiones de despacho). Las líneas
+ * comprobantes, decisiones de despacho y el despacho). Las líneas
  * de una orden son inmutables en la base: solo aquí, y solo en la base de pruebas, se
  * levanta ese candado para poder dejar todo como estaba.
  */
@@ -81,6 +81,7 @@ export async function borrarCotizaciones(ids: readonly number[]): Promise<void> 
     await cliente.query('ALTER TABLE erp.orden_boxes DISABLE TRIGGER orden_boxes_inmutable')
     await cliente.query(`DELETE FROM erp.revisiones_contables WHERE orden_id IN (${ordenes})`, [ids])
     await cliente.query(`DELETE FROM erp.pagos WHERE orden_id IN (${ordenes})`, [ids])
+    await cliente.query(`DELETE FROM erp.despachos WHERE orden_id IN (${ordenes})`, [ids])
     await cliente.query(`DELETE FROM erp.aprobaciones_despacho WHERE orden_id IN (${ordenes})`, [ids])
     await cliente.query(`DELETE FROM erp.orden_partes_pago WHERE orden_id IN (${ordenes})`, [ids])
     await cliente.query(`DELETE FROM erp.correos_salientes WHERE orden_id IN (${ordenes})`, [ids])

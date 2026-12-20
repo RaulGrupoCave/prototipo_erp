@@ -8,9 +8,11 @@ import { estadoLegible, formatoFechaHora } from '../../shared/formato.ts'
 import type { DetalleOrden } from '../../shared/tipos.ts'
 import { useAvisoDeNavegacion } from '../../shared/useAvisoDeNavegacion.ts'
 import { puede, useUsuario } from '../auth/sesion.ts'
+import { rutaDeEmpaque } from '../bodega/bodega.ts'
 import { rutaDeRegistro } from '../contabilidad/contabilidad.ts'
 import { rutaDePagos } from '../finanzas/finanzas.ts'
 import { CorreosOrden } from './CorreosOrden.tsx'
+import { DespachoOrden } from './DespachoOrden.tsx'
 import { PagosOrden } from './PagosOrden.tsx'
 import { RegistroOrden } from './RegistroOrden.tsx'
 
@@ -80,6 +82,11 @@ export function PaginaOrden() {
               Pagos y despacho
             </Link>
           )}
+          {orden.puedeVerEmpaque && (
+            <Link className={orden.puedeDespachar ? 'boton boton--principal' : 'boton'} to={rutaDeEmpaque(orden.id)}>
+              {orden.puedeDespachar ? 'Empacar y despachar' : 'Orden de empaque'}
+            </Link>
+          )}
           <BotonDescarga ruta={`/ordenes/${orden.id}/pdf`}>Descargar PDF</BotonDescarga>
         </div>
       </header>
@@ -101,6 +108,12 @@ export function PaginaOrden() {
       {orden.finanzas && (
         <div className="documento__siguiente">
           <PagosOrden finanzas={orden.finanzas} totalPagar={orden.totales.totalPagar} />
+        </div>
+      )}
+
+      {orden.despacho && (
+        <div className="documento__siguiente">
+          <DespachoOrden despacho={orden.despacho} />
         </div>
       )}
 

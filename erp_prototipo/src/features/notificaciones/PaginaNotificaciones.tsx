@@ -1,11 +1,13 @@
 import { Link } from 'react-router'
 import { mensajeDe } from '../../shared/api.ts'
 import { formatoFechaHora } from '../../shared/formato.ts'
+import { useUsuario } from '../auth/sesion.ts'
 import { destinoDe, useMarcarLeida, useMarcarTodasLeidas, useNotificaciones } from './notificaciones.ts'
 import './notificaciones.css'
 
 /** `/notificaciones`: los avisos del usuario, del más reciente al más antiguo (PLAN 5.5). */
 export function PaginaNotificaciones() {
+  const usuario = useUsuario()
   const consulta = useNotificaciones()
   const marcarLeida = useMarcarLeida()
   const marcarTodas = useMarcarTodasLeidas()
@@ -59,7 +61,7 @@ export function PaginaNotificaciones() {
       {consulta.data && consulta.data.notificaciones.length > 0 && (
         <ul className="avisos">
           {consulta.data.notificaciones.map((notificacion) => {
-            const destino = destinoDe(notificacion)
+            const destino = destinoDe(notificacion, usuario)
             return (
               <li key={notificacion.id} className={notificacion.leida ? 'aviso' : 'aviso aviso--nuevo'}>
                 <div className="aviso__texto">

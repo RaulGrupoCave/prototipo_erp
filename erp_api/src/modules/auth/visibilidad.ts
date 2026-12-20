@@ -31,3 +31,18 @@ export function alcanceDeOrdenes(usuario: Pick<UsuarioSesion, 'id' | 'permisos'>
     despacho: usuario.permisos.includes('orden.ver_despacho'),
   }
 }
+
+/** Si una orden está en los estados que Bodega puede ver: despacho aprobado o ya despachada. */
+export const esEstadoParaBodega = (estado: string): boolean => (ESTADOS_ORDEN_PARA_BODEGA as readonly string[]).includes(estado)
+
+/**
+ * La misma regla que los repositorios aplican en el `WHERE`, para una orden que ya se leyó
+ * (p. ej. bloqueada dentro de una transacción): si el alcance deja verla.
+ */
+export function alcanceIncluye(alcance: AlcanceOrdenes, orden: { vendedorId: number; estado: string }): boolean {
+  return (
+    alcance.todas ||
+    (alcance.propiasDe !== null && orden.vendedorId === alcance.propiasDe) ||
+    (alcance.despacho && esEstadoParaBodega(orden.estado))
+  )
+}

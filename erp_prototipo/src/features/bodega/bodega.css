@@ -1,0 +1,155 @@
+/* Bodega: bandeja de despachos y orden de empaque (Fase 8). Lo compartido está en index.css. */
+
+/* ── Bandeja ── */
+/* El nombre del cliente puede ser largo: se le deja espacio para no partirse palabra por palabra. */
+.bodega__cliente {
+  min-width: 12rem;
+}
+
+.bodega__aprobacion {
+  min-width: 11rem;
+}
+
+/* Lo que Finanzas le dejó dicho a Bodega al aprobar. */
+.bodega__comentario {
+  display: block;
+  margin-top: 0.3rem;
+  padding-left: 0.6rem;
+  border-left: 4px solid var(--etiqueta);
+  overflow-wrap: anywhere;
+}
+
+/* ── Orden de empaque ── */
+/* Sus tablas necesitan ancho: en pantallas medianas el resumen y el despacho van abajo, a todo el ancho. */
+@media (max-width: 1250px) {
+  .documento--empaque {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .documento--empaque .documento__lateral {
+    position: static;
+  }
+}
+
+.empaque__comentario {
+  padding-left: 0.6rem;
+  border-left: 4px solid var(--etiqueta);
+  overflow-wrap: anywhere;
+}
+
+/* Columna de la casilla para ir marcando: angosta y sin partirse. */
+.tabla .empaque__marca {
+  width: 2.2rem;
+  padding-right: 0;
+}
+
+.empaque__casilla {
+  display: inline-block;
+  width: 1.05rem;
+  height: 1.05rem;
+  border: 2px solid var(--tinta);
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+/* La cantidad es lo que más se mira al empacar: letra de rótulo, más grande. */
+.empaque__cantidad {
+  font-family: var(--fuente-rotulo);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.empaque__boxes {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada Posi Box, con la franja de etiqueta: se arma aparte. */
+.empaque__box {
+  padding-left: 0.9rem;
+  border-left: 6px solid var(--etiqueta);
+}
+
+.empaque__box h3 {
+  font-size: 1.1rem;
+}
+
+.empaque__box .campo__ayuda {
+  margin: 0.15rem 0 0.6rem;
+}
+
+.empaque__veces {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.panel--fijo .acciones {
+  margin-top: 1rem;
+}
+
+.panel--fijo .mensaje {
+  margin: 0.8rem 0 0;
+}
+
+.empaque__formulario,
+.empaque__despachado {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--linea);
+}
+
+/* En el panel lateral la ficha del despacho va en una sola columna. */
+.empaque__despachado {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dialogo--bodega .ficha {
+  margin: 0 0 0.8rem;
+}
+
+/* ── Vista imprimible de la orden de empaque (PLAN 8.3) ──
+   Solo la hoja: sin menú, sin botones y sin el formulario. Las reglas se limitan a esta pantalla. */
+@media print {
+  body:has(.empaque) {
+    background: #fff;
+  }
+
+  body:has(.empaque) .barra,
+  .empaque .miga,
+  .empaque .cabecera .acciones,
+  .empaque__solo-pantalla,
+  .empaque .mensaje,
+  .empaque__formulario,
+  .empaque dialog {
+    display: none;
+  }
+
+  body:has(.empaque) .estructura {
+    display: block;
+  }
+
+  body:has(.empaque) .contenido {
+    padding: 0;
+  }
+
+  .empaque .documento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .empaque .documento__lateral {
+    position: static;
+  }
+
+  .empaque .panel,
+  .empaque__box,
+  .empaque tr {
+    break-inside: avoid;
+  }
+
+  .empaque .tabla-contenedor {
+    overflow: visible;
+  }
+}

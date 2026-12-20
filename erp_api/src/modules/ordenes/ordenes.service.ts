@@ -1,7 +1,8 @@
 import { noEncontrado } from '../../comun/errores.ts'
 import type { Db } from '../../db/conexion.ts'
 import { tienePermiso, type UsuarioSesion } from '../auth/permisos.ts'
-import { alcanceDeOrdenes } from '../auth/visibilidad.ts'
+import { alcanceDeOrdenes, esEstadoParaBodega } from '../auth/visibilidad.ts'
+import { despachoParaOrden } from '../bodega/bodega.service.ts'
 import { leerPartes, ultimaRevision } from '../contabilidad/contabilidad.repository.ts'
 import { aLineas } from '../cotizaciones/detalle.ts'
 import { resumenParaOrden } from '../finanzas/finanzas.service.ts'
@@ -24,7 +25,7 @@ export type ResumenOrden = ReturnType<typeof aResumen>
 
 /**
  * Consulta de órdenes de pedido con el filtro de visibilidad (PLAN §2). La orden nace al
- * aprobar una cotización (módulo `cotizaciones`); el resto del flujo llega en las fases siguientes.
+ * aprobar una cotización (módulo `cotizaciones`); cada paso del flujo lo hace el módulo de su área.
  */
 export function crearServicioOrdenes({ db }: { db: Db }) {
   return {
@@ -42,11 +43,12 @@ export function crearServicioOrdenes({ db }: { db: Db }) {
       const fila = await repo.obtenerOrden(db, alcance, id)
       if (!fila) throw noEncontrado('la orden de pedido')
       const registrada = fila.condicion_pago !== null
-      const [{ boxes, items }, partes, revision, finanzas] = await Promise.all([
+      const [{ boxes, items }, partes, revision, finanzas, despacho] = await Promise.all([
         repo.leerLineas(db, id),
         leerPartes(db, id),
         ultimaRevision(db, id),
         registrada ? resumenParaOrden(db, id, fila.total_pagar) : null,
+        fila.estado === 'OP_DESPACHADA' ? despachoParaOrden(db, id) : null,
       ])
 
       return {
@@ -96,10 +98,19 @@ export function crearServicioOrdenes({ db }: { db: Db }) {
          * `null` mientras Contabilidad no registra al cliente.
          */
         finanzas,
+        /**
+         * Despacho (Fase 8): transportista, número de guía, quién la despachó y cuándo.
+         * `null` mientras Bodega no despacha la orden.
+         */
+        despacho,
         /** Lo que ESTE usuario puede hacer con ella; la API lo vuelve a comprobar en cada acción. */
         puedeRegistrarCliente: fila.estado === 'OP_ENVIADA' && tienePermiso(usuario, 'cliente.registrar'),
         /** Abre la pantalla de Finanzas: registrar pagos y aprobar o rechazar el despacho. */
         puedeGestionarPagos: registrada && tienePermiso(usuario, 'pago.registrar', 'despacho.aprobar'),
+        /** Abre la orden de empaque de Bodega (despacho aprobado o ya despachada). */
+        puedeVerEmpaque: esEstadoParaBodega(fila.estado) && tienePermiso(usuario, 'despacho.registrar'),
+        /** Puede registrar el despacho: solo con la aprobación de Finanzas y una sola vez. */
+        puedeDespachar: fila.estado === 'OP_DESPACHO_APROBADO' && tienePermiso(usuario, 'despacho.registrar'),
         observacion: fila.observacion,
         descuentoPorcentaje: fila.descuento_porcentaje,
         ivaPorcentaje: fila.iva_porcentaje,

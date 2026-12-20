@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { PaginaLogin } from '../features/auth/PaginaLogin.tsx'
 import { conectarSesion } from '../features/auth/sesion.ts'
+import { PaginaBodega } from '../features/bodega/PaginaBodega.tsx'
+import { PaginaDespacho } from '../features/bodega/PaginaDespacho.tsx'
 import { PaginaContabilidad } from '../features/contabilidad/PaginaContabilidad.tsx'
 import { PaginaRegistroCliente } from '../features/contabilidad/PaginaRegistroCliente.tsx'
 import { PaginaCotizacion, PaginaCotizacionNueva } from '../features/cotizaciones/PaginaCotizacion.tsx'
@@ -105,6 +107,22 @@ const rutas = createBrowserRouter([
             element: (
               <RequierePermiso algunoDe={SECCIONES.finanzas.permisos}>
                 <PaginaPagosOrden />
+              </RequierePermiso>
+            ),
+          },
+          {
+            path: SECCIONES.bodega.ruta,
+            element: (
+              <RequierePermiso algunoDe={SECCIONES.bodega.permisos}>
+                <PaginaBodega />
+              </RequierePermiso>
+            ),
+          },
+          {
+            path: `${SECCIONES.bodega.ruta}/ordenes/:id`,
+            element: (
+              <RequierePermiso algunoDe={SECCIONES.bodega.permisos}>
+                <PaginaDespacho />
               </RequierePermiso>
             ),
           },

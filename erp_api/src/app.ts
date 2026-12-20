@@ -11,6 +11,8 @@ import { rutasAuth } from './modules/auth/auth.routes.ts'
 import { crearServicioAuth } from './modules/auth/auth.service.ts'
 import { crearGuardas } from './modules/auth/autorizacion.ts'
 import { type ConfigAuth, configAuthDesdeEnv } from './modules/auth/tokens.ts'
+import { rutasBodega } from './modules/bodega/bodega.routes.ts'
+import { crearServicioBodega } from './modules/bodega/bodega.service.ts'
 import { crearCatalogoLocal } from './modules/catalogo/catalogo.local.ts'
 import type { CatalogoProvider } from './modules/catalogo/catalogo.provider.ts'
 import { rutasCatalogo } from './modules/catalogo/catalogo.routes.ts'
@@ -154,6 +156,9 @@ export function crearApp({
     servicio: crearServicioFinanzas({ db, almacen, correo: servicioCorreo, notificaciones: servicioNotificaciones }),
     guardas,
   })
+
+  // Bodega: bandeja de órdenes por despachar, orden de empaque y registro del despacho (Fase 8).
+  rutasBodega(app, { servicio: crearServicioBodega({ db }), guardas })
 
   if (reintentarCorreosCada !== undefined) {
     const detenerCola = iniciarColaDeCorreos(servicioCorreo, reintentarCorreosCada)

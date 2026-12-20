@@ -99,6 +99,15 @@ Los pagos se pueden seguir registrando después de aprobar e incluso con la orde
 
 Para ver el correo de aviso: `curl http://127.0.0.1:8081/api/user/bodega@positronics.test/messages/INBOX`. El tamaño máximo del comprobante se cambia con `ARCHIVO_MAX_MB` en `.env`.
 
+## Despachar (Bodega)
+
+Con `bodega` o `admin`: **Despachos** es la bandeja de Bodega. Muestra las órdenes con el despacho aprobado por Finanzas, en el orden en que se aprobaron, con la bodega de la que salen, el comentario de Finanzas y cuántas unidades y Posi Box hay que empacar. El encargado de la bodega llega también desde su notificación (**Abrir la orden de empaque**). Al abrir una:
+
+1. **Orden de empaque:** a quién se entrega, los productos sueltos, cada Posi Box con su contenido y cuántas hay que armar, y el total por producto. No lleva precios. **Imprimir** saca solo la hoja (sin menú ni botones), con una casilla por producto para ir marcando; **Descargar PDF de la orden** baja el PDF de la orden de pedido.
+2. **Registrar despacho:** transportista y número de guía (la observación es opcional). La orden pasa a `Despachada`, sale de la bandeja y ya no cambia; el despacho no se corrige ni se anula desde la aplicación.
+
+Bodega solo ve las órdenes con despacho aprobado o ya despachadas. La orden muestra desde entonces el bloque **Despacho** (transportista, guía, bodega, quién y cuándo) a quien pueda verla. Despachar no envía correos ni descuenta stock.
+
 ## Comandos (desde la raíz)
 
 | Comando | Qué hace |
