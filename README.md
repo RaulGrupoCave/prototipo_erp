@@ -108,6 +108,42 @@ Con `bodega` o `admin`: **Despachos** es la bandeja de Bodega. Muestra las órde
 
 Bodega solo ve las órdenes con despacho aprobado o ya despachadas. La orden muestra desde entonces el bloque **Despacho** (transportista, guía, bodega, quién y cuándo) a quien pueda verla. Despachar no envía correos ni descuenta stock.
 
+## Facturas de proveedor (Contabilidad y Finanzas)
+
+Cada proveedor de una orden recibe su propio pedido y envía su propia factura electrónica (XML + PDF) al **buzón de facturas** (`facturas@positronics.test` en GreenMail; se cambia con `IMAP_USER`). La API revisa ese buzón sola cada 5 minutos (`FACTURAS_REVISION_MINUTOS`).
+
+Con `contabilidad` o `admin`: **Facturas de proveedor** es la bandeja.
+
+1. **Revisar el buzón ahora** trae los correos nuevos sin esperar. De cada XML adjunto sale una factura: se lee el proveedor (por su RUC), los valores y el N.º de orden, que se busca en "Información adicional" del XML, después en el PDF y por último en el asunto del correo.
+2. **Subir factura** carga a mano un XML y su PDF; sigue el mismo camino.
+3. La bandeja las agrupa: **sin asociar** (no se encontró su orden: se abre y se le asigna una), **por revisar**, **observadas** y **conformes**. Abajo, los **correos con problema** (sin XML, XML que no es una factura, factura repetida) con su motivo.
+4. Al abrir una factura se ve su **PDF al lado** de la orden: cliente, vendedor, lo que se le pidió a ese proveedor (sueltos y dentro de Posi Box) y la comparación **esperado contra facturado**, en total (con IVA) y por producto (sin IVA).
+5. **Marcar conforme** o **Marcar observada**: decide Contabilidad. Observar exige decir qué se observa; dejarla conforme con diferencias exige explicar por qué. Una observada se puede dejar conforme después; conforme es el final.
+
+`finanzas` ve lo mismo, sin botones. La orden muestra el bloque **Facturas de proveedor** (un renglón por proveedor, con lo esperado y las facturas recibidas) solo a Admin, Contabilidad y Finanzas, porque lleva los costos acordados.
+
+Para probar sin un proveedor real, hay facturas de ejemplo (ficticias, marcadas "sin validez tributaria"):
+
+```bash
+pnpm facturas:ejemplo                         # la última orden: una factura correcta por proveedor, enviada al buzón
+pnpm facturas:ejemplo OP-2026-000003          # esa orden
+pnpm facturas:ejemplo --caso=diferencia       # el primer proveedor cobra de más
+pnpm facturas:ejemplo --caso=sin-orden        # sin N.º de orden: queda sin asociar
+pnpm facturas:ejemplo --caso=pdf              # el N.º de orden solo está en el PDF
+pnpm facturas:ejemplo --no-enviar --carpeta=C:\ruta\facturas   # solo guarda los archivos, para subirlos a mano
+```
+
+Después, en la aplicación: **Facturas de proveedor → Revisar el buzón ahora**. Para ver el buzón tal cual: `curl http://127.0.0.1:8081/api/user/facturas@positronics.test/messages/INBOX`.
+
+## Historial (Contabilidad y Finanzas)
+
+Con `contabilidad`, `finanzas`, `multirol` o `admin`: **Historial** busca órdenes por N.º, cliente (nombre, cédula o RUC), vendedor, estado y fecha de creación. Los filtros se combinan y quedan en la dirección de la página, así que se puede guardar o compartir el enlace.
+
+Al abrir una orden (o con **Ver historial** desde la orden) se ve su **línea de tiempo**, del primer paso al último: la cotización y sus ediciones, los cambios en los datos del cliente, el registro en Contabilidad, los pagos, la decisión de Finanzas, el despacho, las facturas de proveedor y los correos. Cada paso dice cuándo fue, quién lo hizo ("Automático" si fue el sistema) y, en una edición, el valor anterior y el nuevo.
+
+- La forma de pago y la referencia de cada pago solo las ve Finanzas; Contabilidad ve el monto y el saldo.
+- Las órdenes creadas antes de la Fase 10 no muestran sus envíos de correo ni los productos que cambiaron al editar la cotización: entonces no se auditaban. Los correos siguen en **Correos de la orden**.
+
 ## Comandos (desde la raíz)
 
 | Comando | Qué hace |
@@ -115,12 +151,19 @@ Bodega solo ve las órdenes con despacho aprobado o ya despachadas. La orden mue
 | `pnpm dev` | API + front en modo desarrollo |
 | `pnpm build` | Verifica tipos de la API y compila el front |
 | `pnpm lint` | ESLint en ambos proyectos |
-| `pnpm test` | Pruebas (usan una base aparte, `<DB_NAME>_test`, y no envían correos: solo una prueba habla con GreenMail, y se omite si no está levantado) |
+| `pnpm test` | Pruebas (usan una base aparte, `<DB_NAME>_test`, y no envían correos: solo dos pruebas hablan con GreenMail —envío por SMTP y lectura del buzón por IMAP—, y se omiten si no está levantado) |
+| `pnpm facturas:ejemplo` | Genera facturas de proveedor de ejemplo para una orden y las envía al buzón de facturas |
 | `pnpm servicios:up` / `servicios:down` | Levanta / detiene PostgreSQL y GreenMail |
 | `pnpm db:migrate` | Aplica las migraciones pendientes (`erp_api/src/migrations/*.sql`) |
 | `pnpm db:seed` | Carga los datos de ejemplo (regenera las contraseñas de ejemplo) |
 | `pnpm db:reset` | **Borra todo**, migra y siembra. Solo desarrollo |
 | `pnpm db:docs` | Regenera los tipos de Kysely y el diccionario de datos desde la base |
+
+**Pruebas más rápidas:** comparten una base y corren en serie. Para repartirlas, desde `erp_api/`, abre una terminal por parte y dale a cada una su propia base (se crea sola):
+
+```powershell
+$env:DB_NAME='positronics_erp_parte1'; npx vitest run --shard=1/3
+```
 
 Después de agregar o cambiar una migración: `pnpm db:migrate && pnpm db:docs`.
 

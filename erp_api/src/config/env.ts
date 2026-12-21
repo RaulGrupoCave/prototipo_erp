@@ -57,6 +57,20 @@ const esquema = z
     /** Segundos que se espera al servidor SMTP antes de dar el envío por fallido. */
     CORREO_TIMEOUT_SEGUNDOS: entero(10, 1, 120),
 
+    // ── Correo entrante: buzón de facturas de proveedor (Fase 9) ──
+    /** Usuario (dirección) del buzón al que los proveedores envían sus facturas. */
+    IMAP_USER: texto('facturas@positronics.test'),
+    /** Contraseña del buzón. GreenMail acepta cualquiera; un servidor real exige la suya. */
+    IMAP_PASSWORD: z.preprocess(vacioComoAusente, z.string().optional()),
+    /** `true` = conexión cifrada desde el inicio (puerto 993). */
+    IMAP_SEGURO: z.preprocess(vacioComoAusente, z.enum(['true', 'false']).default('false')),
+    /** Carpeta del buzón que se revisa. */
+    FACTURAS_BUZON: texto('INBOX'),
+    /** Cada cuántos minutos se revisa el buzón. `0` = solo cuando alguien lo pide desde la app. */
+    FACTURAS_REVISION_MINUTOS: entero(5, 0, 1440),
+    /** Se revisan los correos recibidos en estos últimos días. */
+    FACTURAS_DIAS_ATRAS: entero(30, 1, 365),
+
     // ── Archivos (Fase 5) ──
     /** Carpeta donde se guardan los PDF y archivos subidos; relativa a `erp_api/` si no es absoluta. */
     ALMACENAMIENTO_DIR: texto('almacenamiento'),

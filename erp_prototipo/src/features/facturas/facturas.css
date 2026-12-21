@@ -1,0 +1,134 @@
+/* Facturas de proveedor (Fase 9). Lo compartido está en index.css; la bandeja reutiliza .bandeja-grupo de finanzas.css. */
+
+/* ── Bandeja ── */
+.buzon {
+  margin: 0 0 1.5rem;
+}
+
+.buzon p {
+  margin: 0;
+}
+
+.buzon__direccion {
+  overflow-wrap: anywhere;
+}
+
+.factura__proveedor {
+  min-width: 12rem;
+}
+
+.diferencia--hay {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.correo-problema {
+  overflow-wrap: anywhere;
+}
+
+/* ── Revisión: el PDF a un lado y la orden al otro (PLAN 9.8) ── */
+.revision {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.revision__pdf {
+  position: sticky;
+  top: 1rem;
+}
+
+.revision__datos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.visor {
+  display: block;
+  width: 100%;
+  height: calc(100vh - 9rem);
+  min-height: 28rem;
+  border: 1px solid var(--linea);
+  border-radius: 4px;
+  background: var(--fondo);
+}
+
+.visor-acciones {
+  margin-top: 0.8rem;
+}
+
+@media (max-width: 1150px) {
+  .revision {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .revision__pdf {
+    position: static;
+  }
+
+  .visor {
+    height: 70vh;
+  }
+}
+
+.clave-acceso {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}
+
+.info-adicional {
+  margin: 1rem 0 0;
+  padding: 0.8rem 0 0;
+  border-top: 1px solid var(--linea);
+}
+
+.info-adicional dt {
+  color: var(--tinta-suave);
+  font-size: 0.85rem;
+}
+
+.info-adicional dd {
+  margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+/* Resumen de la comparación: esperado, facturado y diferencia. */
+.comparacion__resumen {
+  margin-bottom: 1rem;
+}
+
+.comparacion__nota {
+  margin: 0 0 1rem;
+}
+
+.revision__lineas summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.revision__lineas .tabla-contenedor {
+  margin-top: 0.8rem;
+}
+
+.revision .panel .acciones {
+  margin-top: 1rem;
+}
+
+.revision .panel .mensaje {
+  margin: 0 0 1rem;
+}
+
+.dialogo--factura p,
+.dialogo--factura .ficha {
+  margin: 0 0 0.8rem;
+}
+
+/* Subtítulo dentro de un panel (p. ej. "Lo que se le pidió a este proveedor"). */
+.revision .panel h3 {
+  margin: 1.4rem 0 0.6rem;
+  font-size: 1rem;
+}

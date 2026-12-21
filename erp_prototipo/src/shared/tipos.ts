@@ -489,6 +489,194 @@ export interface BandejaNotificaciones {
   noLeidas: number
 }
 
+// ── Facturas de proveedor (Fase 9) ───────────────────────────────────────────
+export type EstadoFactura = 'SIN_ASOCIAR' | 'ASOCIADA' | 'OBSERVADA' | 'CONFORME'
+export type OrigenFactura = 'CORREO' | 'MANUAL'
+export type FuenteNumeroOrden = 'INFO_ADICIONAL' | 'PDF' | 'ASUNTO' | 'MANUAL'
+
+/** Una factura en la bandeja. Los importes y la diferencia los calcula la API. */
+export interface FacturaEnLista {
+  id: number
+  numeroFactura: string
+  /** `AAAA-MM-DD`. */
+  fechaEmision: string
+  estado: EstadoFactura
+  origen: OrigenFactura
+  recibidaEn: string
+  /** `nombre` es `null` si el RUC del emisor no está en el catálogo de proveedores. */
+  proveedor: { id: number | null; ruc: string; nombre: string | null }
+  orden: { id: number; numero: string } | null
+  total: string
+  totalEsperado: string | null
+  /** total − esperado; puede ser negativa. `null` mientras no tiene orden. */
+  diferencia: string | null
+  tienePdf: boolean
+}
+
+export interface CorreoConProblema {
+  id: number
+  remitente: string
+  asunto: string | null
+  recibidoEn: string
+  /** `true` = de ese correo sí salió alguna factura (o ya estaba cargada). */
+  procesado: boolean
+  problema: string
+}
+
+export interface BandejaFacturas {
+  facturas: FacturaEnLista[]
+  correosConProblema: CorreoConProblema[]
+  buzon: {
+    direccion: string
+    /** `null` = el servidor no lo revisa por su cuenta. */
+    revisionAutomaticaMinutos: number | null
+    ultimaRevision: string | null
+    ultimoError: string | null
+  }
+  limites: { archivoMaxMb: number }
+  puedeSubir: boolean
+  puedeRevisarBuzon: boolean
+}
+
+export interface RevisionDeBuzon {
+  revisados: number
+  nuevos: number
+  facturas: number
+  conProblema: number
+}
+
+export type EstadoProductoFactura = 'COINCIDE' | 'DIFERENCIA_VALOR' | 'DIFERENCIA_CANTIDAD' | 'NO_PEDIDO' | 'NO_FACTURADO'
+
+export interface ProductoConciliado {
+  productoId: number | null
+  codigo: string | null
+  nombre: string
+  cantidadPedida: number | null
+  cantidadFacturada: string | null
+  /** Costo acordado por unidad, con IVA. */
+  costoUnitario: string | null
+  /** Costo acordado de lo pedido, sin IVA. */
+  esperado: string
+  /** Total sin impuestos facturado para ese producto. */
+  facturado: string
+  diferencia: string
+  estado: EstadoProductoFactura
+}
+
+export type MotivoSinAsociar = 'SIN_NUMERO' | 'VARIOS_NUMEROS' | 'ORDEN_INEXISTENTE' | 'PROVEEDOR_AJENO'
+
+/** Todo lo que muestra la pantalla de revisión de una factura. */
+export interface DetalleFactura {
+  id: number
+  numeroFactura: string
+  claveAcceso: string
+  fechaEmision: string
+  estado: EstadoFactura
+  origen: OrigenFactura
+  recibidaEn: string
+  proveedor: { id: number | null; ruc: string; nombre: string; enCatalogo: boolean }
+  importes: { subtotal: string; iva: string; total: string }
+  infoAdicional: { nombre: string; valor: string }[]
+  correo: { remitente: string; asunto: string | null; recibidoEn: string } | null
+  /** Rutas de la API de los archivos; el PDF puede faltar. */
+  archivos: { xml: string; pdf: string | null }
+  lineas: {
+    id: number
+    codigo: string | null
+    descripcion: string
+    cantidad: string
+    precioUnitario: string
+    descuento: string
+    subtotal: string
+  }[]
+  orden: {
+    id: number
+    numero: string
+    estado: string
+    creadaEn: string
+    cliente: string
+    vendedor: string
+    fuenteNumero: FuenteNumeroOrden | null
+    pedido: {
+      productoId: number
+      sku: string
+      nombre: string
+      cantidad: number
+      sueltas: number
+      enBoxes: { box: string; cantidad: number }[]
+      costoUnitario: string
+      total: string
+    }[]
+  } | null
+  conciliacion: {
+    totalEsperado: string
+    totalFacturado: string
+    diferencia: string
+    totalCoincide: boolean
+    productos: ProductoConciliado[]
+    productosConDiferencia: number
+    coincide: boolean
+    /** Dejarla conforme exige una observación. */
+    requiereObservacion: boolean
+  } | null
+  otrasFacturas: { id: number; numeroFactura: string; estado: EstadoFactura; total: string; fechaEmision: string }[]
+  sinAsociar: {
+    motivo: MotivoSinAsociar | null
+    numeros: string[]
+    fuente: Exclude<FuenteNumeroOrden, 'MANUAL'> | null
+    ordenes: {
+      id: number
+      numero: string
+      estado: string
+      creadaEn: string
+      cliente: string
+      totalEsperado: string
+      facturas: number
+    }[]
+  } | null
+  revision: { estado: 'CONFORME' | 'OBSERVADA'; por: string | null; en: string; observacion: string | null } | null
+  puedeAsignarOrden: boolean
+  puedeRevisar: boolean
+}
+
+/** Lo que se espera que facture cada proveedor de una orden y lo que ya llegó. */
+export interface FacturasDeProveedorEnOrden {
+  proveedor: { id: number; ruc: string; nombre: string }
+  totalEsperado: string
+  facturas: { id: number; numeroFactura: string; fechaEmision: string; estado: EstadoFactura; total: string; diferencia: string | null }[]
+}
+
+/** Una página de órdenes que cumplen los filtros del historial. */
+export interface PaginaDeHistorial {
+  ordenes: ResumenDocumento[]
+  total: number
+  pagina: number
+  paginas: number
+  /** Vendedores con alguna orden: las opciones del filtro. */
+  vendedores: { id: number; nombre: string }[]
+}
+
+export type TipoEvento = 'COTIZACION' | 'ORDEN' | 'CLIENTE' | 'PAGO' | 'DESPACHO' | 'FACTURA' | 'CORREO'
+
+/** Un paso de la línea de tiempo de una orden, ya redactado por la API. */
+export interface EventoHistorial {
+  id: number
+  tipo: TipoEvento
+  titulo: string
+  /** Quién lo hizo; `null` si fue el propio sistema. */
+  por: string | null
+  en: string
+  /** Estado en el que quedó la orden, si este paso lo cambió. */
+  estadoOrden: string | null
+  datos: { etiqueta: string; valor: string }[]
+  cambios: { campo: string; antes: string | null; despues: string | null }[]
+}
+
+export interface HistorialDeOrden {
+  orden: ResumenDocumento
+  eventos: EventoHistorial[]
+}
+
 export const NOMBRE_ROL: Record<CodigoRol, string> = {
   ADMIN: 'Administrador',
   VENDEDOR: 'Vendedor',

@@ -85,6 +85,10 @@ export function crearCatalogoLocal(db: Db): CatalogoProvider {
       return proveedores().where('id', 'in', [...new Set(ids)]).execute()
     },
 
+    async obtenerProveedorPorRuc(ruc) {
+      return (await proveedores().where('ruc', '=', ruc).executeTakeFirst()) ?? null
+    },
+
     async listarPosiBoxPreestablecidas() {
       return conItems(await boxes().where('activo', '=', true).orderBy('codigo').execute())
     },

@@ -74,7 +74,7 @@ export async function idsPorEnviar(db: Db, { ordenId, maxIntentos }: { ordenId?:
 export function tomarParaEnviar(trx: Db, id: number) {
   return trx
     .selectFrom('erp.correos_salientes')
-    .select(['id', 'tipo', 'orden_id', 'proveedor_id', 'destinatario', 'asunto', 'archivo_adjunto_id', 'intentos'])
+    .select(['id', 'tipo', 'orden_id', 'proveedor_id', 'destinatario', 'asunto', 'archivo_adjunto_id', 'estado', 'intentos'])
     .where('id', '=', id)
     .where('estado', '<>', 'ENVIADO')
     .forUpdate()

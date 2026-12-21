@@ -4,14 +4,13 @@ import { registrarAuditoria } from '../auditoria/auditoria.repository.ts'
 import { tienePermiso, type UsuarioSesion } from '../auth/permisos.ts'
 import { alcanceDeOrdenes } from '../auth/visibilidad.ts'
 import type { CatalogoProvider } from '../catalogo/catalogo.provider.ts'
-import { guardarDescuento } from '../clientes/clientes.repository.ts'
 import type { ServicioClientes } from '../clientes/clientes.service.ts'
 import type { ServicioCorreo } from '../correo/correo.service.ts'
 import * as ordenes from '../ordenes/ordenes.repository.ts'
 import { armarCotizacion, costoEsperadoPorProveedor, type CotizacionArmada, mensajeDeFaltantes } from './armado.ts'
 import type { ContenidoCotizacion, DatosGuardarCotizacion } from './cotizaciones.esquemas.ts'
 import * as repo from './cotizaciones.repository.ts'
-import { aLineas, aVistaPrevia } from './detalle.ts'
+import { aLineas, aVistaPrevia, type FilaBox, type FilaItem } from './detalle.ts'
 
 function aResumen(fila: repo.FilaCotizacion) {
   return {
@@ -33,15 +32,45 @@ const stockInsuficiente = (armada: CotizacionArmada) =>
 
 const soloBorrador = (que: string) => conflicto(`Solo se puede ${que} una cotización en borrador`)
 
-/** Lo que queda en la auditoría de una cotización. */
-const paraAuditoria = (numero: string, estado: string, clienteId: number, armada: CotizacionArmada) => ({
+const productoParaAuditoria = ({ sku, nombre, cantidad }: { sku: string; nombre: string; cantidad: number }) => ({ sku, nombre, cantidad })
+
+/** Lo que queda en la auditoría de una cotización al crearla o editarla: con esto el historial dice qué cambió. */
+const paraAuditoria = (
+  numero: string,
+  clienteId: number,
+  observacion: string | null,
+  armada: CotizacionArmada,
+) => ({
   numero,
-  estado,
+  estado: 'COT_BORRADOR',
   clienteId,
   descuentoPorcentaje: armada.descuentoPorcentaje,
   totalPagar: armada.totales.totalPagar,
+  observacion,
   productosIndividuales: armada.items.length,
   posiBox: armada.boxes.length,
+  productos: armada.items.map(productoParaAuditoria),
+  boxes: armada.boxes.map((box) => ({
+    nombre: box.nombre,
+    cantidad: box.cantidad,
+    precioUnitario: box.precioUnitario,
+    productos: box.items.map(productoParaAuditoria),
+  })),
+})
+
+/** Lo mismo, a partir de lo que estaba guardado antes de una edición. */
+const guardadaParaAuditoria = (fila: repo.FilaCotizacion, { boxes, items }: { boxes: FilaBox[]; items: FilaItem[] }) => ({
+  clienteId: fila.cliente_id,
+  descuentoPorcentaje: fila.descuento_porcentaje,
+  totalPagar: fila.total_pagar,
+  observacion: fila.observacion,
+  productos: items.filter((item) => item.box_id === null).map(productoParaAuditoria),
+  boxes: boxes.map((box) => ({
+    nombre: box.nombre,
+    cantidad: box.cantidad,
+    precioUnitario: box.precio_unitario,
+    productos: items.filter((item) => item.box_id === box.id).map(productoParaAuditoria),
+  })),
 })
 
 interface Dependencias {
@@ -153,7 +182,7 @@ export function crearServicioCotizaciones({ db, catalogo, clientes, correo }: De
           entidad: 'cotizaciones',
           entidadId: creada.id,
           accion: 'CREAR',
-          despues: paraAuditoria(creada.numero, 'COT_BORRADOR', cliente.id, armada),
+          despues: paraAuditoria(creada.numero, cliente.id, datos.observacion, armada),
         })
         return creada.id
       })
@@ -175,6 +204,10 @@ export function crearServicioCotizaciones({ db, catalogo, clientes, correo }: De
         const actual = await repo.bloquearCotizacion(trx, id)
         if (!actual) throw noEncontrado('la cotización')
         if (actual.estado !== 'COT_BORRADOR') throw soloBorrador('editar')
+        // Se lee ya bloqueada: es exactamente lo que esta edición reemplaza.
+        const previa = await repo.obtenerCotizacion(trx, alcanceDeOrdenes(usuario), id)
+        if (!previa) throw noEncontrado('la cotización')
+        const lineasPrevias = await repo.leerLineas(trx, id)
 
         const cliente = await clientes.guardarDesdeCotizacion(trx, datos.cliente, usuario)
         await repo.actualizarCotizacion(
@@ -194,12 +227,8 @@ export function crearServicioCotizaciones({ db, catalogo, clientes, correo }: De
           entidad: 'cotizaciones',
           entidadId: id,
           accion: 'EDITAR',
-          antes: {
-            clienteId: antes.cliente_id,
-            descuentoPorcentaje: antes.descuento_porcentaje,
-            totalPagar: antes.total_pagar,
-          },
-          despues: paraAuditoria(actual.numero, 'COT_BORRADOR', cliente.id, armada),
+          antes: guardadaParaAuditoria(previa, lineasPrevias),
+          despues: paraAuditoria(actual.numero, cliente.id, datos.observacion, armada),
         })
       })
       return obtener(usuario, id)
@@ -286,7 +315,7 @@ export function crearServicioCotizaciones({ db, catalogo, clientes, correo }: De
         const creada = await ordenes.insertarOrdenDesdeCotizacion(trx, id)
         await ordenes.copiarLineas(trx, creada.id, armada)
         await ordenes.insertarDocumentosDeProveedor(trx, creada.id, costoEsperadoPorProveedor(armada))
-        await guardarDescuento(trx, actual.cliente_id, armada.descuentoPorcentaje)
+        await clientes.recordarDescuento(trx, actual.cliente_id, armada.descuentoPorcentaje, usuario)
         // PDF de la orden (cliente / vendedor), un PDF por proveedor y sus correos en cola.
         await correo.encolarDeOrden(trx, creada.id)
 

@@ -38,6 +38,16 @@ export const SECCIONES = {
     titulo: 'Despachos',
     permisos: ['despacho.registrar'],
   },
+  facturas: {
+    ruta: '/facturas',
+    titulo: 'Facturas de proveedor',
+    permisos: ['factura_proveedor.ver'],
+  },
+  historial: {
+    ruta: '/historial',
+    titulo: 'Historial',
+    permisos: ['historial.ver'],
+  },
   usuarios: {
     ruta: '/usuarios',
     titulo: 'Usuarios',

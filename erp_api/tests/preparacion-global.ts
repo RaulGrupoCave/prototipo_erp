@@ -10,7 +10,7 @@ import { sembrar } from '../src/seeds/index.ts'
 /** Borra los archivos (PDF) que hayan dejado las pruebas. Solo toca la carpeta de pruebas. */
 async function vaciarAlmacenamientoDePruebas(): Promise<void> {
   const carpeta = directorioDeAlmacenamiento()
-  if (!/[\\/]almacenamiento[\\/]pruebas$/.test(carpeta)) {
+  if (!/[\\/]almacenamiento[\\/]pruebas[\\/][a-z0-9_]+_test$/.test(carpeta)) {
     throw new Error(`Carpeta de almacenamiento de pruebas no válida: ${carpeta}`)
   }
   await rm(carpeta, { recursive: true, force: true })

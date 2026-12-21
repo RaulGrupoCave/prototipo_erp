@@ -15,6 +15,7 @@
     "db:migrate": "pnpm --filter erp_api db:migrate",
     "db:seed": "pnpm --filter erp_api db:seed",
     "db:reset": "pnpm --filter erp_api db:reset",
-    "db:docs": "pnpm --filter erp_api db:docs"
+    "db:docs": "pnpm --filter erp_api db:docs",
+    "facturas:ejemplo": "pnpm --filter erp_api facturas:ejemplo"
   }
 }

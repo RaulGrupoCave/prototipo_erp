@@ -11,8 +11,10 @@ import { puede, useUsuario } from '../auth/sesion.ts'
 import { rutaDeEmpaque } from '../bodega/bodega.ts'
 import { rutaDeRegistro } from '../contabilidad/contabilidad.ts'
 import { rutaDePagos } from '../finanzas/finanzas.ts'
+import { rutaDeHistorial } from '../historial/historial.ts'
 import { CorreosOrden } from './CorreosOrden.tsx'
 import { DespachoOrden } from './DespachoOrden.tsx'
+import { FacturasOrden } from './FacturasOrden.tsx'
 import { PagosOrden } from './PagosOrden.tsx'
 import { RegistroOrden } from './RegistroOrden.tsx'
 
@@ -87,6 +89,11 @@ export function PaginaOrden() {
               {orden.puedeDespachar ? 'Empacar y despachar' : 'Orden de empaque'}
             </Link>
           )}
+          {puede(usuario, 'historial.ver') && (
+            <Link className="boton" to={rutaDeHistorial(orden.id)}>
+              Ver historial
+            </Link>
+          )}
           <BotonDescarga ruta={`/ordenes/${orden.id}/pdf`}>Descargar PDF</BotonDescarga>
         </div>
       </header>
@@ -114,6 +121,13 @@ export function PaginaOrden() {
       {orden.despacho && (
         <div className="documento__siguiente">
           <DespachoOrden despacho={orden.despacho} />
+        </div>
+      )}
+
+      {/* Lleva costos acordados: solo para quien revisa o consulta facturas de proveedor. */}
+      {puede(usuario, 'factura_proveedor.ver') && (
+        <div className="documento__siguiente">
+          <FacturasOrden ordenId={orden.id} />
         </div>
       )}
 

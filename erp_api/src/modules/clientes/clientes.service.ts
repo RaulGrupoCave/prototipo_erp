@@ -171,6 +171,26 @@ export function crearServicioClientes({ db, sri }: { db: Db; sri: ServicioSri })
     },
 
     /**
+     * Guarda en el cliente el % de la cotización que se está aprobando, para precargarlo en
+     * la siguiente (D23). Solo deja auditoría si el % cambió.
+     */
+    async recordarDescuento(trx: Db, clienteId: number, descuentoPorcentaje: string, actor: UsuarioSesion): Promise<void> {
+      const existente = await repo.bloquearPorId(trx, clienteId)
+      if (!existente) throw noEncontrado('el cliente')
+      if (existente.descuento_porcentaje === descuentoPorcentaje) return
+
+      await repo.guardarDescuento(trx, clienteId, descuentoPorcentaje)
+      await registrarAuditoria(trx, {
+        usuarioId: actor.id,
+        entidad: 'clientes',
+        entidadId: clienteId,
+        accion: 'ACTUALIZAR_DESCUENTO',
+        antes: { descuentoPorcentaje: existente.descuento_porcentaje },
+        despues: { descuentoPorcentaje },
+      })
+    },
+
+    /**
      * Lo que el SRI dijo de un cliente (lo guardado al cotizar), para que Contabilidad lo
      * compare con lo que escribió el vendedor. `null` si nunca se consultó.
      */

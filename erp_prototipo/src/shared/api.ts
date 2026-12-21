@@ -126,6 +126,11 @@ export async function descargar(ruta: string): Promise<void> {
   window.setTimeout(() => URL.revokeObjectURL(direccion), 60_000)
 }
 
+/** Trae un archivo de la API (con la sesión del usuario) para mostrarlo en pantalla, p. ej. el PDF de una factura. */
+export async function obtenerArchivo(ruta: string): Promise<Blob> {
+  return (await pedir(ruta)).blob()
+}
+
 /** Mensaje para mostrar al usuario a partir de cualquier error. */
 export function mensajeDe(error: unknown): string {
   return error instanceof ErrorApi ? error.message : 'Ocurrió un error inesperado. Intenta de nuevo.'

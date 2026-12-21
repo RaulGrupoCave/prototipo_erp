@@ -147,11 +147,35 @@ export function crearServicioCorreo({
     return true
   }
 
-  /** Intenta enviar UN correo. Nunca lanza por un fallo de envío: lo deja anotado en la bitácora. */
-  async function enviarUno(id: number): Promise<'ENVIADO' | 'ERROR' | 'OMITIDO'> {
+  /**
+   * Intenta enviar UN correo. Nunca lanza por un fallo de envío: lo deja anotado en la bitácora.
+   * `actor` es quien lo reenvía a mano; sin él, es el envío automático de la cola.
+   */
+  async function enviarUno(id: number, actor?: UsuarioSesion): Promise<'ENVIADO' | 'ERROR' | 'OMITIDO'> {
     return db.transaction().execute(async (trx) => {
       const correo = await repo.tomarParaEnviar(trx, id)
       if (!correo) return 'OMITIDO'
+
+      // Un reenvío a mano siempre se audita; el automático, solo si cambia el estado del
+      // correo (los reintentos que vuelven a fallar ya se cuentan en la bitácora).
+      const auditar = async (estado: 'ENVIADO' | 'ERROR', motivo: string | null) => {
+        if (!actor && correo.estado === estado) return
+        await registrarAuditoria(trx, {
+          usuarioId: actor?.id ?? null,
+          entidad: 'correos_salientes',
+          entidadId: id,
+          accion: actor ? 'REENVIAR' : 'ENVIAR',
+          antes: { estado: correo.estado, intentos: correo.intentos },
+          despues: {
+            estado,
+            intentos: correo.intentos + 1,
+            ordenId: correo.orden_id,
+            tipo: correo.tipo,
+            destinatario: correo.destinatario,
+            motivo,
+          },
+        })
+      }
 
       const { variables, contexto } = await variablesDe(trx, correo.orden_id, correo.proveedor_id)
       try {
@@ -169,6 +193,7 @@ export function crearServicioCorreo({
       } catch (error) {
         const motivo = motivoDe(error)
         await repo.marcarError(trx, id, motivo)
+        await auditar('ERROR', motivo)
         // Se agotaron los intentos automáticos: alguien tiene que mirarlo. Se avisa una sola vez.
         if (correo.intentos + 1 === config.maxIntentos) {
           await notificaciones.notificar(trx, {
@@ -186,6 +211,7 @@ export function crearServicioCorreo({
       }
 
       await repo.marcarEnviado(trx, id, reloj())
+      await auditar('ENVIADO', null)
       return 'ENVIADO'
     })
   }
@@ -279,17 +305,9 @@ export function crearServicioCorreo({
       if (!correo) throw noEncontrado('ese correo en la orden')
       if (correo.estado === 'ENVIADO') throw conflicto('Este correo ya fue enviado')
 
-      const resultado = await enviarUno(correoId)
+      const resultado = await enviarUno(correoId, usuario)
       if (resultado === 'OMITIDO') throw conflicto('Este correo se está enviando en este momento. Vuelve a mirar en un instante.')
 
-      await registrarAuditoria(db, {
-        usuarioId: usuario.id,
-        entidad: 'correos_salientes',
-        entidadId: correoId,
-        accion: 'REENVIAR',
-        antes: { estado: correo.estado, intentos: correo.intentos },
-        despues: { estado: resultado, intentos: correo.intentos + 1, ordenId, tipo: correo.tipo },
-      })
       return listarDeOrden(usuario, ordenId)
     },
   }

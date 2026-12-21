@@ -159,6 +159,38 @@ export function pedirConArchivo(
   })
 }
 
+/** Formulario `multipart/form-data` con varios archivos, cada uno en su campo (carga manual de facturas). */
+export function pedirConArchivos(
+  app: FastifyInstance,
+  cookies: Cookies | null,
+  url: string,
+  archivos: Record<string, ArchivoDePrueba | null | undefined>,
+) {
+  const limite = `----prueba${randomBytes(8).toString('hex')}`
+  const partes: Buffer[] = []
+  for (const [campo, archivo] of Object.entries(archivos)) {
+    if (!archivo) continue
+    partes.push(
+      Buffer.from(
+        `--${limite}\r\nContent-Disposition: form-data; name="${campo}"; filename="${archivo.nombre}"\r\n` +
+          `Content-Type: ${archivo.mime}\r\n\r\n`,
+      ),
+      archivo.contenido,
+      Buffer.from('\r\n'),
+    )
+  }
+  partes.push(Buffer.from(`--${limite}--\r\n`))
+
+  const acceso = cookies?.[COOKIE_ACCESO]
+  return app.inject({
+    method: 'POST',
+    url,
+    payload: Buffer.concat(partes),
+    headers: { 'content-type': `multipart/form-data; boundary=${limite}` },
+    ...(acceso === undefined ? {} : { cookies: { [COOKIE_ACCESO]: acceso } }),
+  })
+}
+
 export async function yo(app: FastifyInstance, cookies: Cookies): Promise<UsuarioSesion> {
   const respuesta = await pedir(app, cookies, 'GET', '/api/auth/yo')
   if (respuesta.statusCode !== 200) throw new Error(`/api/auth/yo respondió ${respuesta.statusCode}`)

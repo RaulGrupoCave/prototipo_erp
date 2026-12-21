@@ -5,6 +5,7 @@ import { sql } from 'kysely'
 import { cuerpoDeError, ErrorApp } from './comun/errores.ts'
 import { env } from './config/env.ts'
 import type { Db } from './db/conexion.ts'
+import { iniciarRevisionDelBuzon } from './jobs/buzon-facturas.ts'
 import { iniciarColaDeCorreos } from './jobs/cola-correos.ts'
 import { type Almacen, crearAlmacen } from './modules/archivos/almacen.ts'
 import { rutasAuth } from './modules/auth/auth.routes.ts'
@@ -21,6 +22,7 @@ import { rutasClientes } from './modules/clientes/clientes.routes.ts'
 import { crearServicioClientes } from './modules/clientes/clientes.service.ts'
 import { rutasContabilidad } from './modules/contabilidad/contabilidad.routes.ts'
 import { crearServicioContabilidad } from './modules/contabilidad/contabilidad.service.ts'
+import { type BuzonDeFacturas, crearBuzonImap } from './modules/correo/buzon.ts'
 import { rutasCorreo } from './modules/correo/correo.routes.ts'
 import { type ConfigCorreo, crearServicioCorreo } from './modules/correo/correo.service.ts'
 import { crearTransporteSmtp, type TransporteCorreo } from './modules/correo/transporte.ts'
@@ -28,8 +30,12 @@ import { rutasCotizaciones } from './modules/cotizaciones/cotizaciones.routes.ts
 import { crearServicioCotizaciones } from './modules/cotizaciones/cotizaciones.service.ts'
 import { rutasDocumentos } from './modules/documentos/documentos.routes.ts'
 import { crearServicioDocumentos } from './modules/documentos/documentos.service.ts'
+import { rutasFacturas } from './modules/facturas-proveedor/facturas.routes.ts'
+import { crearServicioFacturas } from './modules/facturas-proveedor/facturas.service.ts'
 import { rutasFinanzas } from './modules/finanzas/finanzas.routes.ts'
 import { crearServicioFinanzas } from './modules/finanzas/finanzas.service.ts'
+import { rutasHistorial } from './modules/historial/historial.routes.ts'
+import { crearServicioHistorial } from './modules/historial/historial.service.ts'
 import { rutasMaestros } from './modules/maestros/maestros.routes.ts'
 import { crearServicioMaestros } from './modules/maestros/maestros.service.ts'
 import { rutasNotificaciones } from './modules/notificaciones/notificaciones.routes.ts'
@@ -63,6 +69,13 @@ export interface Dependencias {
    * reintento automático: lo activa el servidor (`server.ts`), no las pruebas.
    */
   reintentarCorreosCada?: number
+  /** Buzón al que llegan las facturas de proveedor; por defecto IMAP según el `.env`. Las pruebas usan uno en memoria. */
+  buzon?: BuzonDeFacturas
+  /**
+   * Segundos entre revisiones automáticas del buzón de facturas. Sin valor, solo se revisa
+   * cuando alguien lo pide desde la app: lo activa el servidor (`server.ts`), no las pruebas.
+   */
+  revisarBuzonCada?: number
 }
 
 /** Construye la aplicación (sin abrir el puerto) para poder probarla. */
@@ -76,6 +89,8 @@ export function crearApp({
   configCorreo,
   almacen = crearAlmacen(),
   reintentarCorreosCada,
+  buzon = crearBuzonImap(),
+  revisarBuzonCada,
 }: Dependencias): FastifyInstance {
   const app = Fastify({ logger: false })
   const config: ConfigAuth = { ...configAuthDesdeEnv(), ...auth }
@@ -160,6 +175,24 @@ export function crearApp({
   // Bodega: bandeja de órdenes por despachar, orden de empaque y registro del despacho (Fase 8).
   rutasBodega(app, { servicio: crearServicioBodega({ db }), guardas })
 
+  // Facturas de proveedor: buzón de correo, carga manual, asociación a la orden y conciliación (Fase 9).
+  const servicioFacturas = crearServicioFacturas({
+    db,
+    almacen,
+    catalogo,
+    buzon,
+    revisionAutomaticaMinutos: revisarBuzonCada === undefined ? null : Math.round(revisarBuzonCada / 60),
+    reloj,
+  })
+  rutasFacturas(app, { servicio: servicioFacturas, guardas })
+
+  // Historial: búsqueda de órdenes y su línea de tiempo, a partir de la auditoría (Fase 10).
+  rutasHistorial(app, { servicio: crearServicioHistorial({ db }), guardas })
+
+  if (revisarBuzonCada !== undefined) {
+    const detenerBuzon = iniciarRevisionDelBuzon(servicioFacturas, revisarBuzonCada)
+    app.addHook('onClose', async () => detenerBuzon())
+  }
   if (reintentarCorreosCada !== undefined) {
     const detenerCola = iniciarColaDeCorreos(servicioCorreo, reintentarCorreosCada)
     app.addHook('onClose', async () => detenerCola())

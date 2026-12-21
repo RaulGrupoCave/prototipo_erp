@@ -1,0 +1,129 @@
+/* Historial de órdenes (Fase 10). Lo compartido está en index.css. */
+
+.filtros {
+  margin-bottom: 1.25rem;
+}
+
+.filtros__cuenta {
+  margin-bottom: 0.6rem;
+  color: var(--tinta-suave);
+}
+
+.paginas {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+
+/* ── Línea de tiempo: cuándo y quién a la izquierda, qué pasó a la derecha ── */
+.linea-tiempo {
+  margin: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: var(--papel);
+  list-style: none;
+}
+
+.hito {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+}
+
+.hito__cuando {
+  padding: 0 1.25rem 1.25rem 0;
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+  text-align: right;
+}
+
+.hito__cuando time,
+.hito__cuando span {
+  display: block;
+}
+
+.hito__cuando time {
+  color: var(--tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+.hito__que {
+  position: relative;
+  padding: 0 0 1.5rem 1.5rem;
+  border-left: 2px solid var(--linea);
+}
+
+.hito:last-child .hito__que {
+  padding-bottom: 0;
+}
+
+.hito__que::before {
+  content: '';
+  position: absolute;
+  top: 0.25rem;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--tinta-suave);
+  border-radius: 50%;
+  background: var(--papel);
+}
+
+/* Los pasos que cambian el estado de la orden son los que marcan el recorrido. */
+.hito--estado .hito__que::before {
+  border-color: var(--tinta);
+  background: var(--tinta);
+}
+
+.hito__tipo {
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+}
+
+.hito__titulo {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.hito__titulo .etiqueta {
+  font-family: var(--fuente);
+}
+
+.hito__datos {
+  margin: 0.35rem 0 0;
+}
+
+.hito__datos > div {
+  overflow-wrap: anywhere;
+}
+
+.hito__datos dt,
+.hito__datos dd {
+  display: inline;
+  margin: 0;
+}
+
+.hito__datos dt,
+.hito__datos s {
+  color: var(--tinta-suave);
+}
+
+@media (max-width: 700px) {
+  .hito {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hito__cuando {
+    padding: 0 0 0.2rem 1.5rem;
+    border-left: 2px solid var(--linea);
+    text-align: left;
+  }
+
+  .hito__cuando time,
+  .hito__cuando span {
+    display: inline;
+    margin-right: 0.6rem;
+  }
+}

@@ -66,6 +66,8 @@ export interface CatalogoProvider {
   obtenerProductos(ids: readonly number[]): Promise<ProductoCatalogo[]>
   obtenerProveedor(id: number): Promise<ProveedorCatalogo | null>
   obtenerProveedores(ids: readonly number[]): Promise<ProveedorCatalogo[]>
+  /** El proveedor con ese RUC; `null` si no está en el catálogo. Identifica al emisor de una factura (PLAN §1.8). */
+  obtenerProveedorPorRuc(ruc: string): Promise<ProveedorCatalogo | null>
   /** Posi Box preestablecidas activas, con su contenido. */
   listarPosiBoxPreestablecidas(): Promise<PosiBoxPreestablecida[]>
   /** Posi Box preestablecidas por id (las que existan), activas o no. */

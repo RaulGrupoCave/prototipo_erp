@@ -59,7 +59,7 @@ export async function uno<T extends pg.QueryResultRow>(
 /**
  * Borra cotizaciones creadas por una prueba, con sus órdenes de pedido y todo lo que
  * cuelga de ellas (correos, avisos, PDF, revisión contable, partes de pago, pagos con sus
- * comprobantes, decisiones de despacho y el despacho). Las líneas
+ * comprobantes, decisiones de despacho, el despacho y las facturas de proveedor). Las líneas
  * de una orden son inmutables en la base: solo aquí, y solo en la base de pruebas, se
  * levanta ese candado para poder dejar todo como estaba.
  */
@@ -74,11 +74,16 @@ export async function borrarCotizaciones(ids: readonly number[]): Promise<void> 
        UNION
        SELECT archivo_pdf_id FROM erp.orden_proveedor_documentos WHERE orden_id IN (${ordenes}) AND archivo_pdf_id IS NOT NULL
        UNION
-       SELECT comprobante_archivo_id FROM erp.pagos WHERE orden_id IN (${ordenes})`,
+       SELECT comprobante_archivo_id FROM erp.pagos WHERE orden_id IN (${ordenes})
+       UNION
+       SELECT archivo_xml_id FROM erp.facturas_proveedor WHERE orden_id IN (${ordenes})
+       UNION
+       SELECT archivo_pdf_id FROM erp.facturas_proveedor WHERE orden_id IN (${ordenes}) AND archivo_pdf_id IS NOT NULL`,
       [ids],
     )
     await cliente.query('ALTER TABLE erp.orden_items DISABLE TRIGGER orden_items_inmutable')
     await cliente.query('ALTER TABLE erp.orden_boxes DISABLE TRIGGER orden_boxes_inmutable')
+    await cliente.query(`DELETE FROM erp.facturas_proveedor WHERE orden_id IN (${ordenes})`, [ids])
     await cliente.query(`DELETE FROM erp.revisiones_contables WHERE orden_id IN (${ordenes})`, [ids])
     await cliente.query(`DELETE FROM erp.pagos WHERE orden_id IN (${ordenes})`, [ids])
     await cliente.query(`DELETE FROM erp.despachos WHERE orden_id IN (${ordenes})`, [ids])
@@ -94,7 +99,8 @@ export async function borrarCotizaciones(ids: readonly number[]): Promise<void> 
     // Un mismo comprobante puede respaldar pagos de otra orden: ese archivo se conserva.
     await cliente.query(
       `DELETE FROM erp.archivos a WHERE a.id = ANY($1::bigint[])
-         AND NOT EXISTS (SELECT 1 FROM erp.pagos p WHERE p.comprobante_archivo_id = a.id)`,
+         AND NOT EXISTS (SELECT 1 FROM erp.pagos p WHERE p.comprobante_archivo_id = a.id)
+         AND NOT EXISTS (SELECT 1 FROM erp.facturas_proveedor f WHERE a.id IN (f.archivo_xml_id, f.archivo_pdf_id))`,
       [archivos.map((a) => a.id)],
     )
     await cliente.query('ALTER TABLE erp.orden_items ENABLE TRIGGER orden_items_inmutable')
