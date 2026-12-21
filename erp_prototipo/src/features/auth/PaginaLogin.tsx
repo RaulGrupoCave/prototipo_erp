@@ -2,6 +2,7 @@ import { type FormEvent, useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { PantallaDeEspera } from '../../app/guardas.tsx'
 import { camposDe, mensajeDe } from '../../shared/api.ts'
+import { Logo } from '../../shared/Logo.tsx'
 import { useIniciarSesion, useSesion } from './sesion.ts'
 import './PaginaLogin.css'
 
@@ -31,7 +32,7 @@ export function PaginaLogin() {
     <div className="login">
       <main className="login__hoja">
         <p className="login__marca">
-          Positronics <span>ERP</span>
+          <Logo className="login__logo" /> ERP
         </p>
         <h1 className="login__titulo">Inicia sesión</h1>
 

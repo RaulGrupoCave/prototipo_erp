@@ -18,6 +18,7 @@ export function rutasSri(app: FastifyInstance, { servicio, guardas }: { servicio
         direccion: datos.direccion,
         ciudad: datos.ciudad,
         email: datos.email,
+        representanteLegal: datos.representanteLegal,
       },
     }
   })

@@ -1,3 +1,4 @@
+import { dineroLegible } from '../../comun/dinero.ts'
 import { conflicto, ErrorApp, noEncontrado, sinPermiso } from '../../comun/errores.ts'
 import type { Db } from '../../db/conexion.ts'
 import { registrarAuditoria } from '../auditoria/auditoria.repository.ts'
@@ -6,8 +7,10 @@ import { alcanceDeOrdenes } from '../auth/visibilidad.ts'
 import type { CatalogoProvider } from '../catalogo/catalogo.provider.ts'
 import type { ServicioClientes } from '../clientes/clientes.service.ts'
 import type { ServicioCorreo } from '../correo/correo.service.ts'
+import type { ServicioDocumentos } from '../documentos/documentos.service.ts'
 import * as ordenes from '../ordenes/ordenes.repository.ts'
 import { armarCotizacion, costoEsperadoPorProveedor, type CotizacionArmada, mensajeDeFaltantes } from './armado.ts'
+import { aCondiciones, columnasDeCondiciones, type Condiciones } from './condiciones.ts'
 import type { ContenidoCotizacion, DatosGuardarCotizacion } from './cotizaciones.esquemas.ts'
 import * as repo from './cotizaciones.repository.ts'
 import { aLineas, aVistaPrevia, type FilaBox, type FilaItem } from './detalle.ts'
@@ -39,6 +42,7 @@ const paraAuditoria = (
   numero: string,
   clienteId: number,
   observacion: string | null,
+  condiciones: Condiciones,
   armada: CotizacionArmada,
 ) => ({
   numero,
@@ -47,6 +51,7 @@ const paraAuditoria = (
   descuentoPorcentaje: armada.descuentoPorcentaje,
   totalPagar: armada.totales.totalPagar,
   observacion,
+  condiciones,
   productosIndividuales: armada.items.length,
   posiBox: armada.boxes.length,
   productos: armada.items.map(productoParaAuditoria),
@@ -64,6 +69,7 @@ const guardadaParaAuditoria = (fila: repo.FilaCotizacion, { boxes, items }: { bo
   descuentoPorcentaje: fila.descuento_porcentaje,
   totalPagar: fila.total_pagar,
   observacion: fila.observacion,
+  condiciones: aCondiciones(fila),
   productos: items.filter((item) => item.box_id === null).map(productoParaAuditoria),
   boxes: boxes.map((box) => ({
     nombre: box.nombre,
@@ -77,10 +83,11 @@ interface Dependencias {
   db: Db
   catalogo: CatalogoProvider
   clientes: ServicioClientes
-  correo: Pick<ServicioCorreo, 'encolarDeOrden' | 'enviarPendientes'>
+  correo: Pick<ServicioCorreo, 'encolarDeOrden' | 'enviarPendientes' | 'enviarProforma'>
+  documentos: Pick<ServicioDocumentos, 'precargarImagenes' | 'proforma'>
 }
 
-export function crearServicioCotizaciones({ db, catalogo, clientes, correo }: Dependencias) {
+export function crearServicioCotizaciones({ db, catalogo, clientes, correo, documentos }: Dependencias) {
   /**
    * Quién puede cambiar una cotización: su vendedor, o un Administrador (PLAN §2).
    * Verla no basta: Contabilidad y Finanzas ven todas, pero no las editan.
@@ -116,6 +123,7 @@ export function crearServicioCotizaciones({ db, catalogo, clientes, correo }: De
         tipoIdentificacion: fila.cliente_tipo_identificacion,
         identificacion: fila.cliente_identificacion,
         nombre: fila.cliente_nombre,
+        contacto: fila.cliente_contacto,
         direccion: fila.cliente_direccion,
         ciudad: fila.cliente_ciudad,
         email: fila.cliente_email,
@@ -123,6 +131,8 @@ export function crearServicioCotizaciones({ db, catalogo, clientes, correo }: De
         estado: fila.cliente_estado,
       },
       observacion: fila.observacion,
+      /** Condiciones comerciales de la proforma. La forma de pago es una propuesta: decide Contabilidad. */
+      condiciones: aCondiciones(fila),
       aprobadaEn: fila.aprobada_en,
       /** Orden de pedido que generó, si ya fue aprobada. */
       orden: fila.orden_id !== null && fila.orden_numero !== null ? { id: fila.orden_id, numero: fila.orden_numero } : null,
@@ -139,6 +149,9 @@ export function crearServicioCotizaciones({ db, catalogo, clientes, correo }: De
       /** Lo que ESTE usuario puede hacer con ella; la API lo vuelve a comprobar en cada acción. */
       puedeEditar: enBorrador && tienePermiso(usuario, 'cotizacion.editar'),
       puedeAprobar: enBorrador && tienePermiso(usuario, 'cotizacion.aprobar'),
+      /** Enviar la proforma al cliente: también ya aprobada, pero no anulada. */
+      puedeEnviar:
+        fila.estado !== 'COT_ANULADA' && esSuya(usuario, fila.vendedor_id) && tienePermiso(usuario, 'cotizacion.editar'),
     }
   }
 
@@ -173,6 +186,7 @@ export function crearServicioCotizaciones({ db, catalogo, clientes, correo }: De
             descuento_porcentaje: armada.descuentoPorcentaje,
             iva_porcentaje: armada.ivaPorcentaje,
             observacion: datos.observacion,
+            ...columnasDeCondiciones(datos.condiciones),
           },
           armada.totales,
         )
@@ -182,7 +196,7 @@ export function crearServicioCotizaciones({ db, catalogo, clientes, correo }: De
           entidad: 'cotizaciones',
           entidadId: creada.id,
           accion: 'CREAR',
-          despues: paraAuditoria(creada.numero, cliente.id, datos.observacion, armada),
+          despues: paraAuditoria(creada.numero, cliente.id, datos.observacion, datos.condiciones, armada),
         })
         return creada.id
       })
@@ -218,6 +232,7 @@ export function crearServicioCotizaciones({ db, catalogo, clientes, correo }: De
             descuento_porcentaje: armada.descuentoPorcentaje,
             iva_porcentaje: armada.ivaPorcentaje,
             observacion: datos.observacion,
+            ...columnasDeCondiciones(datos.condiciones),
           },
           armada.totales,
         )
@@ -228,7 +243,7 @@ export function crearServicioCotizaciones({ db, catalogo, clientes, correo }: De
           entidadId: id,
           accion: 'EDITAR',
           antes: guardadaParaAuditoria(previa, lineasPrevias),
-          despues: paraAuditoria(actual.numero, cliente.id, datos.observacion, armada),
+          despues: paraAuditoria(actual.numero, cliente.id, datos.observacion, datos.condiciones, armada),
         })
       })
       return obtener(usuario, id)
@@ -298,6 +313,9 @@ export function crearServicioCotizaciones({ db, catalogo, clientes, correo }: De
         )
       }
 
+      // Van en los PDF que se generan dentro de la transacción: se traen antes de abrirla.
+      await documentos.precargarImagenes([...armada.items, ...armada.boxes.flatMap((box) => box.items)].map((item) => item.imagenUrl))
+
       const orden = await db.transaction().execute(async (trx) => {
         const actual = await repo.bloquearCotizacion(trx, id)
         if (!actual) throw noEncontrado('la cotización')
@@ -349,6 +367,36 @@ export function crearServicioCotizaciones({ db, catalogo, clientes, correo }: De
       const correos = await correo.enviarPendientes({ ordenId: orden.id })
 
       return { cotizacion: await obtener(usuario, id), orden, correos }
+    },
+
+    /** Envía la proforma en PDF al correo del cliente (D40). No cambia el estado de la cotización. */
+    async enviarPorCorreo(usuario: UsuarioSesion, id: number) {
+      const fila = await repo.obtenerCotizacion(db, alcanceDeOrdenes(usuario), id)
+      if (!fila) throw noEncontrado('la cotización')
+      if (!esSuya(usuario, fila.vendedor_id)) throw sinPermiso('Solo el vendedor de la cotización puede enviarla')
+
+      // Una cotización anulada no tiene proforma: responde 409.
+      const adjunto = await documentos.proforma(usuario, id)
+      const destinatario = fila.cliente_email
+      await correo.enviarProforma(
+        destinatario,
+        {
+          numeroCotizacion: fila.numero,
+          clienteNombre: fila.cliente_nombre,
+          vendedorNombre: fila.vendedor_nombre,
+          vendedorEmail: fila.vendedor_email,
+          totalPagar: dineroLegible(fila.total_pagar),
+        },
+        adjunto,
+      )
+      await registrarAuditoria(db, {
+        usuarioId: usuario.id,
+        entidad: 'cotizaciones',
+        entidadId: id,
+        accion: 'ENVIAR_CORREO',
+        despues: { destinatario },
+      })
+      return { destinatario }
     },
 
     /** Anula un borrador (PLAN §1.4). No se borra: queda como COT_ANULADA. */

@@ -20,13 +20,14 @@ export function FormularioUsuario({ usuario, roles, esElMismo, alGuardar, alCanc
   const [username, setUsername] = useState(usuario?.username ?? '')
   const [nombre, setNombre] = useState(usuario?.nombre ?? '')
   const [email, setEmail] = useState(usuario?.email ?? '')
+  const [telefono, setTelefono] = useState(usuario?.telefono ?? '')
   const [password, setPassword] = useState('')
   const [elegidos, setElegidos] = useState<CodigoRol[]>(usuario?.roles ?? [])
   const [activo, setActivo] = useState(usuario?.activo ?? true)
 
   const guardar = useMutation({
     mutationFn: async () => {
-      const comunes = { nombre, email, roles: elegidos }
+      const comunes = { nombre, email, telefono, roles: elegidos }
       const respuesta = esNuevo
         ? await api<{ usuario: UsuarioAdmin }>('/usuarios', {
             metodo: 'POST',
@@ -53,6 +54,7 @@ export function FormularioUsuario({ usuario, roles, esElMismo, alGuardar, alCanc
     username: alEditar(setUsername),
     nombre: alEditar(setNombre),
     email: alEditar(setEmail),
+    telefono: alEditar(setTelefono),
     password: alEditar(setPassword),
     activo: alEditar(setActivo),
   }
@@ -131,6 +133,23 @@ export function FormularioUsuario({ usuario, roles, esElMismo, alGuardar, alCanc
           Aquí recibe los avisos del sistema.
         </p>
         {error('email')}
+      </div>
+
+      <div className="campo">
+        <label htmlFor={`${id}-telefono`}>Teléfono (opcional)</label>
+        <input
+          id={`${id}-telefono`}
+          type="tel"
+          autoComplete="off"
+          value={telefono}
+          onChange={(evento) => cambiar.telefono(evento.target.value)}
+          aria-describedby={`${id}-telefono-ayuda`}
+          {...conError('telefono')}
+        />
+        <p className="campo__ayuda" id={`${id}-telefono-ayuda`}>
+          Si es vendedor, sale en sus proformas.
+        </p>
+        {error('telefono')}
       </div>
 
       <div className="campo">

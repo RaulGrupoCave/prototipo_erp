@@ -25,6 +25,10 @@ export function DetalleDocumento({ documento }: { documento: Documento }) {
               <dd>{cliente.nombre}</dd>
             </div>
             <div>
+              <dt>Contacto</dt>
+              <dd>{cliente.contacto ?? '—'}</dd>
+            </div>
+            <div>
               <dt>Dirección</dt>
               <dd>{[cliente.direccion, cliente.ciudad].filter(Boolean).join(', ') || '—'}</dd>
             </div>

@@ -8,6 +8,7 @@ const COLUMNAS = [
   'tipo_identificacion',
   'identificacion',
   'razon_social',
+  'contacto',
   'direccion',
   'ciudad',
   'email',
@@ -36,6 +37,7 @@ export type FilaCliente = NonNullable<Awaited<ReturnType<typeof buscarPorIdentif
 
 export interface ValoresCliente {
   razon_social: string
+  contacto: string | null
   direccion: string | null
   ciudad: string | null
   email: string

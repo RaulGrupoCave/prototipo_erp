@@ -49,7 +49,7 @@ const esquema = z
     /** `true` = conexión cifrada desde el inicio (puerto 465). Con otros puertos se usa STARTTLS si el servidor lo ofrece. */
     SMTP_SEGURO: z.preprocess(vacioComoAusente, z.enum(['true', 'false']).default('false')),
     /** Remitente de los correos que envía el ERP. */
-    CORREO_REMITENTE: texto('Positronics ERP <no-responder@positronics.test>'),
+    CORREO_REMITENTE: texto('Posi ERP <no-responder@positronics.test>'),
     /** Intentos automáticos por correo; después queda en ERROR hasta que alguien lo reenvíe. */
     CORREO_MAX_INTENTOS: entero(3, 1, 20),
     /** Cada cuántos segundos la cola reintenta los correos que no salieron. */

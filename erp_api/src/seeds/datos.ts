@@ -80,11 +80,11 @@ export type CodigoPermiso = (typeof PERMISOS)[number]['codigo']
 /** Dominio de los correos de los usuarios de ejemplo (GreenMail acepta cualquier dominio). */
 const DOMINIO_USUARIOS = 'positronics.test'
 
-const USUARIOS_BASE: { username: string; nombre: string; roles: CodigoRol[] }[] = [
+const USUARIOS_BASE: { username: string; nombre: string; telefono?: string; roles: CodigoRol[] }[] = [
   { username: 'admin', nombre: 'Administrador de ejemplo', roles: ['ADMIN'] },
-  { username: 'vendedor1', nombre: 'Vendedor Uno de ejemplo', roles: ['VENDEDOR'] },
+  { username: 'vendedor1', nombre: 'Vendedor Uno de ejemplo', telefono: '0990000001', roles: ['VENDEDOR'] },
   // Segundo vendedor: permite probar que cada vendedor solo ve lo suyo (D21).
-  { username: 'vendedor2', nombre: 'Vendedor Dos de ejemplo', roles: ['VENDEDOR'] },
+  { username: 'vendedor2', nombre: 'Vendedor Dos de ejemplo', telefono: '0990000002', roles: ['VENDEDOR'] },
   { username: 'contabilidad', nombre: 'Contabilidad de ejemplo', roles: ['CONTABILIDAD'] },
   { username: 'finanzas', nombre: 'Finanzas de ejemplo', roles: ['FINANZAS'] },
   { username: 'bodega', nombre: 'Encargado de Bodega de ejemplo', roles: ['BODEGA'] },
@@ -94,6 +94,7 @@ const USUARIOS_BASE: { username: string; nombre: string; roles: CodigoRol[] }[] 
 
 export const USUARIOS = USUARIOS_BASE.map((usuario) => ({
   ...usuario,
+  telefono: usuario.telefono ?? null,
   email: `${usuario.username}@${DOMINIO_USUARIOS}`,
 }))
 

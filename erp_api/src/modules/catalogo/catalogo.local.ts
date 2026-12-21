@@ -23,6 +23,7 @@ export function crearCatalogoLocal(db: Db): CatalogoProvider {
         'sku',
         'nombre',
         'descripcion',
+        'imagen_url as imagenUrl',
         'precio_venta as precioVenta',
         'costo_proveedor as costoProveedor',
         'stock',

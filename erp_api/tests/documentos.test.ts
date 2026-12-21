@@ -1,10 +1,14 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { dineroLegible, porcentajeLegible } from '../src/comun/dinero.ts'
 import { componerAsunto, componerCuerpo, PLANTILLAS_PROVISIONALES, type VariablesCorreo } from '../src/modules/correo/plantillas.ts'
 import type { DatosOrden, ProductoDeOrden } from '../src/modules/documentos/documentos.repository.ts'
 import { pdfOrdenCliente, pdfOrdenProveedor } from '../src/modules/documentos/orden-pdf.ts'
 import { pedidosPorProveedor } from '../src/modules/documentos/pedidos-proveedor.ts'
-import { paginasDePdf, textoDePdf } from './ayudas-pdf.ts'
+import { leerPdf } from './ayudas-pdf.ts'
+
+const textoDe = async (pdf: Buffer) => (await leerPdf(pdf)).texto
 
 // ── Una orden de ejemplo, armada a mano (no toca la base de datos) ───────────
 const ANDINA = { id: 1, ruc: '1799900013001', nombre: 'Importadora Andina (ejemplo)', email: 'pedidos@andina.proveedor.test' }
@@ -18,7 +22,7 @@ const producto = (
   precioUnitario: string,
   costoUnitario: string,
   proveedor: ProductoDeOrden['proveedor'],
-): ProductoDeOrden => ({ productoId, sku, nombre, cantidad, precioUnitario, costoUnitario, proveedor })
+): ProductoDeOrden => ({ productoId, sku, nombre, descripcion: `Detalle de ${sku}`, imagenUrl: null, cantidad, precioUnitario, costoUnitario, proveedor })
 
 const AUDIFONOS = (cantidad: number) => producto(1, 'AUD-001', 'Audifonos inalambricos Bluetooth', cantidad, '39.90', '24.00', ANDINA)
 const CABLE = (cantidad: number) => producto(11, 'CAB-001', 'Cable USB-C a USB-C 1 m', cantidad, '6.90', '3.10', PACIFICO)
@@ -34,6 +38,7 @@ const ORDEN: DatosOrden = {
   fecha: new Date('2026-12-18T15:30:00Z'),
   cotizacionNumero: 'COT-2026-000012',
   observacion: 'Entregar en horario de oficina',
+  condiciones: { vigenciaDias: 15, formaPago: 'CREDITO', creditoMeses: 24, medioPago: 'TRANSFERENCIA', plazoEntrega: '5 días laborables' },
   descuentoPorcentaje: '10.00',
   ivaPorcentaje: '15.00',
   totales: { totalProductos: '356.70', descuentoTotal: '35.67', baseImponible: '279.15', ivaTotal: '41.88', totalPagar: '321.03' },
@@ -41,12 +46,13 @@ const ORDEN: DatosOrden = {
     tipoIdentificacion: 'RUC',
     identificacion: '1799900056001',
     nombre: 'Comercial Los Andes S.A. (ejemplo)',
+    contacto: 'Andrade Luna Carla',
     direccion: 'Av. Inventada 100 y Calle Uno',
     ciudad: 'Quito',
     email: 'compras@losandes.cliente.test',
     telefono: '0220000101',
   },
-  vendedor: { id: 2, nombre: 'Vendedor Uno de ejemplo', email: 'vendedor1@positronics.test' },
+  vendedor: { id: 2, nombre: 'Vendedor Uno de ejemplo', email: 'vendedor1@positronics.test', telefono: '0990000001' },
   items: [
     { ...AUDIFONOS(2), totalLinea: '79.80', descuentoLinea: '7.98' },
     { ...CABLE(1), totalLinea: '6.90', descuentoLinea: '0.69' },
@@ -103,7 +109,7 @@ describe('PDF de la orden para el cliente y el vendedor (5.1, D12)', () => {
   it('trae número, cliente, vendedor, líneas, cada Posi Box con su contenido, descuento, IVA y totales', async () => {
     const pdf = await pdfOrdenCliente(ORDEN)
     expect(pdf.subarray(0, 5).toString('latin1')).toBe('%PDF-')
-    const texto = textoDePdf(pdf)
+    const texto = await textoDe(pdf)
 
     for (const esperado of [
       'OP-2026-000007',
@@ -112,7 +118,16 @@ describe('PDF de la orden para el cliente y el vendedor (5.1, D12)', () => {
       '1799900056001',
       'compras@losandes.cliente.test',
       'Vendedor Uno de ejemplo',
-      '18 de diciembre de 2026',
+      '18/12/2026',
+      // Lo mismo que la proforma: contacto, descripción y condiciones comerciales.
+      'ORDEN DE PEDIDO',
+      'Andrade Luna Carla',
+      '0990000001',
+      'Detalle de AUD-001',
+      'Condiciones comerciales',
+      'Crédito (meses) 24',
+      'Transferencia',
+      '5 días laborables',
       'Audifonos inalambricos Bluetooth',
       'Posi Box Viajero',
       '2 × Cable USB-C a USB-C 1 m (CAB-001)',
@@ -126,7 +141,7 @@ describe('PDF de la orden para el cliente y el vendedor (5.1, D12)', () => {
       '$279,15',
       'IVA 15 %',
       '$41,88',
-      'Total a pagar',
+      'TOTAL CON IVA',
       '$321,03',
       'Entregar en horario de oficina',
     ]) {
@@ -135,10 +150,19 @@ describe('PDF de la orden para el cliente y el vendedor (5.1, D12)', () => {
   })
 
   it('no muestra el costo acordado con el proveedor ni quién es el proveedor', async () => {
-    const texto = textoDePdf(await pdfOrdenCliente(ORDEN))
+    const texto = await textoDe(await pdfOrdenCliente(ORDEN))
     for (const prohibido of ['$24,00', '$3,10', '$25,50', 'Precio acordado', ANDINA.nombre, PACIFICO.ruc]) {
       expect(texto, prohibido).not.toContain(prohibido)
     }
+  })
+
+  it('lleva la imagen del producto si se pudo descargar', async () => {
+    const url = 'https://catalogo.invalid/aud.png'
+    const conUrl: DatosOrden = { ...ORDEN, items: ORDEN.items.map((item) => ({ ...item, imagenUrl: url })) }
+    const imagenes = (pdf: Buffer) => pdf.toString('latin1').match(/\/Subtype \/Image/g)?.length ?? 0
+    const logo = readFileSync(path.join(import.meta.dirname, '../src/modules/documentos/recursos/logo-posi.png'))
+    const sin = imagenes(await pdfOrdenCliente(conUrl, new Map([[url, null]])))
+    expect(imagenes(await pdfOrdenCliente(conUrl, new Map([[url, logo]])))).toBeGreaterThan(sin)
   })
 
   it('volver a generarlo da exactamente el mismo archivo', async () => {
@@ -156,10 +180,10 @@ describe('PDF de la orden para el cliente y el vendedor (5.1, D12)', () => {
       })),
     }
     const pdf = await pdfOrdenCliente(muchas)
-    expect(paginasDePdf(pdf)).toBeGreaterThan(1)
-    const texto = textoDePdf(pdf)
-    for (const item of muchas.items) expect(texto, item.sku).toContain(`Código ${item.sku}`)
-    expect(texto).toContain('Total a pagar')
+    const { texto, paginas } = await leerPdf(pdf)
+    expect(paginas).toBeGreaterThan(1)
+    for (const item of muchas.items) expect(texto, item.sku).toContain(item.sku)
+    expect(texto).toContain('TOTAL CON IVA')
   })
 })
 
@@ -168,31 +192,29 @@ describe('PDF de la orden para un proveedor (5.1, D26, D27)', () => {
   if (!andina || !pacifico) throw new Error('La orden de ejemplo debe tener dos proveedores')
 
   it('trae el número de orden, sus productos con la cantidad total y el precio acordado', async () => {
-    const texto = textoDePdf(await pdfOrdenProveedor(ORDEN, pacifico))
+    const texto = await textoDe(await pdfOrdenProveedor(ORDEN, pacifico))
     for (const esperado of [
       'OP-2026-000007',
       PACIFICO.nombre,
       PACIFICO.ruc,
       'CAB-001',
       'Cable USB-C a USB-C 1 m',
-      '7', // 1 suelto + 2 × 3 boxes
-      '$3,10',
-      '$21,70',
+      '7 $3,10 $21,70', // 1 suelto + 2 × 3 boxes
       'HUB-001',
       '$25,50',
       '$76,50',
-      'Total acordado',
+      'TOTAL ACORDADO',
       '$98,20',
       'Precio acordado',
     ]) {
       expect(texto, esperado).toContain(esperado)
     }
     // Le pide citar el número de orden en su factura: de ahí lo leerá el ERP (D16).
-    expect(texto.replace(/\n/g, ' ')).toMatch(/número de orden OP-2026-000007 en el campo .Información adicional/)
+    expect(texto).toMatch(/número de orden OP-2026-000007 en el campo .Información adicional/)
   })
 
   it('no trae precios de venta, descuento del cliente, datos del cliente ni productos de otro proveedor', async () => {
-    const texto = textoDePdf(await pdfOrdenProveedor(ORDEN, pacifico))
+    const texto = await textoDe(await pdfOrdenProveedor(ORDEN, pacifico))
     for (const prohibido of [
       '$39,90', // precio de venta del hub
       '$6,90', // precio de venta del cable
@@ -202,6 +224,7 @@ describe('PDF de la orden para un proveedor (5.1, D26, D27)', () => {
       'Comercial Los Andes',
       'compras@losandes.cliente.test',
       'Posi Box',
+      'Crédito', // ni las condiciones acordadas con el cliente
       'AUD-001',
       ANDINA.nombre,
     ]) {
@@ -212,8 +235,8 @@ describe('PDF de la orden para un proveedor (5.1, D26, D27)', () => {
   it('cada proveedor recibe un PDF distinto', async () => {
     const [pdfAndina, pdfPacifico] = await Promise.all([pdfOrdenProveedor(ORDEN, andina), pdfOrdenProveedor(ORDEN, pacifico)])
     expect(pdfAndina.equals(pdfPacifico)).toBe(false)
-    expect(textoDePdf(pdfAndina)).toContain('$120,00')
-    expect(textoDePdf(pdfAndina)).not.toContain('CAB-001')
+    expect(await textoDe(pdfAndina)).toContain('$120,00')
+    expect(await textoDe(pdfAndina)).not.toContain('CAB-001')
   })
 })
 

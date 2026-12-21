@@ -4,7 +4,7 @@ Este archivo indica **cómo** trabajar en el repositorio `positronics_erp`. El *
 
 ## 1. Proyecto
 
-Prototipo de ERP web para **Positronics** que cubre el flujo completo:
+Prototipo de ERP web para **Posi** que cubre el flujo completo:
 Vendedor (cotización) → Orden de pedido + correos → Contabilidad (registro de cliente) → Finanzas (aprobación de pago) → Bodega (despacho), y en paralelo la recepción y revisión de **facturas de proveedor** extraídas del correo.
 
 ## 2. Stack
@@ -42,9 +42,9 @@ Vendedor (cotización) → Orden de pedido + correos → Contabilidad (registro 
 - **Posi Box**: máximo **4 unidades** (repetidos cuentan por unidad); varias boxes iguales; `PREESTABLECIDA` (contenido y precio fijos) y `PERSONALIZADA`. Si se cambian productos de una Preestablecida, se registra como Personalizada.
 - **Stock**: productos sin stock no aparecen; se valida al agregar y al aprobar. El ERP no escribe en el catálogo.
 - **1 proveedor → N productos; un producto → un proveedor.** Cada producto tiene un **costo acordado** distinto del precio de venta.
-- Datos del SRI editables por el vendedor; **correo del cliente obligatorio**.
+- Datos del SRI editables por el vendedor; **correo y teléfono del cliente obligatorios** para guardar la cotización.
 - La orden de pedido se envía como **PDF adjunto** a cliente y vendedor; **cada proveedor recibe su propio correo y PDF solo con sus productos y el precio acordado** (costo con IVA).
-- **Contabilidad define la condición de pago** (completo / por partes). **Finanzas registra** cada pago (forma, referencia, comprobante) y **aprueba el despacho a su criterio, sin importar el saldo**. **Sin esa aprobación no se despacha** (servicio y BD).
+- **El vendedor registra la forma de pago en la cotización; Contabilidad la aprueba o la cambia** al definir la condición de pago (completo / por partes, con las cuotas que ella escriba, sin máximo): tiene la última palabra. **Finanzas registra** cada pago (forma, referencia, comprobante) y **aprueba el despacho a su criterio, sin importar el saldo**. **Sin esa aprobación no se despacha** (servicio y BD).
 - Bodega recibe **notificación en la app + correo al encargado**; registra **guía y transportista** al despachar.
 - Facturas de proveedor: se procesan **XML + PDF**; el N.º de orden se busca en **Información adicional**; se concilia contra los costos acordados.
 - **Usuarios con varios roles** (permisos = unión). El vendedor solo ve lo suyo.

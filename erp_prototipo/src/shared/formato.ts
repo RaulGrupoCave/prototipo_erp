@@ -1,3 +1,5 @@
+import type { FormaPagoPropuesta, MedioPago } from './tipos.ts'
+
 const fechaHora = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium', timeStyle: 'short' })
 const soloFecha = new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' })
 const dolares = new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' })
@@ -24,3 +26,15 @@ const ESTADOS: Record<string, { texto: string; tono: 'neutro' | 'aviso' | 'ok' |
 }
 
 export const estadoLegible = (estado: string) => ESTADOS[estado] ?? { texto: estado, tono: 'neutro' as const }
+
+export const NOMBRE_FORMA_PAGO: Record<FormaPagoPropuesta, string> = { CONTADO: 'Contado', CREDITO: 'Crédito' }
+export const NOMBRE_MEDIO_PAGO: Record<MedioPago, string> = {
+  TRANSFERENCIA: 'Transferencia',
+  TARJETA: 'Tarjeta',
+  EFECTIVO: 'Efectivo',
+  OTRO: 'Otro',
+}
+
+/** `"Contado"` o `"Crédito a 3 meses"`. */
+export const pagoPropuestoLegible = (formaPago: FormaPagoPropuesta, meses: number | null) =>
+  formaPago === 'CREDITO' && meses !== null ? `Crédito a ${meses} ${meses === 1 ? 'mes' : 'meses'}` : NOMBRE_FORMA_PAGO[formaPago]

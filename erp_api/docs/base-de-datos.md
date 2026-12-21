@@ -4,7 +4,7 @@
 > cambia una migración en `erp_api/src/migrations/` y ejecuta `pnpm db:migrate && pnpm db:docs`.
 > Las descripciones salen de los `COMMENT ON` de las migraciones.
 
-Motor: **PostgreSQL**. Esquemas: `catalogo` y `erp`. **36 tablas**, 362 columnas.
+Motor: **PostgreSQL**. Esquemas: `catalogo` y `erp`. **36 tablas**, 371 columnas.
 
 ## Convenciones
 
@@ -274,6 +274,7 @@ erDiagram
     timestamptz ultimo_login
     timestamptz created_at
     timestamptz updated_at
+    text telefono
   }
   usuario_roles {
     bigint usuario_id PK, FK
@@ -362,6 +363,7 @@ Usuarios internos del ERP. Un usuario puede tener varios roles (D20).
 | `ultimo_login` | `timestamp with time zone` | Sí |  |  |
 | `created_at` | `timestamp with time zone` | No | `now()` |  |
 | `updated_at` | `timestamp with time zone` | No | `now()` |  |
+| `telefono` | `text` | Sí |  | Teléfono que sale en la proforma cuando el usuario es el vendedor. |
 
 - **Llave primaria:** `id`
 - **Única** `usuarios_username_uk`: `username`
@@ -457,6 +459,7 @@ erDiagram
     timestamptz registrado_en
     timestamptz created_at
     timestamptz updated_at
+    text contacto
   }
   usuarios |o--o{ bodegas : "encargado_usuario_id"
   bodegas |o--o{ clientes : "bodega_id"
@@ -542,6 +545,7 @@ Clientes. El vendedor los crea en PRE_REGISTRO al cotizar; Contabilidad los pasa
 | `registrado_en` | `timestamp with time zone` | Sí |  |  |
 | `created_at` | `timestamp with time zone` | No | `now()` |  |
 | `updated_at` | `timestamp with time zone` | No | `now()` |  |
+| `contacto` | `text` | Sí |  | Persona de contacto. Se precarga con el representante legal que informa el SRI; el vendedor puede cambiarla. |
 
 - **Llave primaria:** `id`
 - **Única** `clientes_identificacion_uk`: `identificacion`
@@ -582,6 +586,11 @@ erDiagram
     timestamptz aprobada_en
     timestamptz created_at
     timestamptz updated_at
+    integer vigencia_dias
+    text forma_pago
+    integer credito_meses
+    text medio_pago
+    text plazo_entrega
   }
   cotizacion_boxes {
     bigint id PK
@@ -620,6 +629,8 @@ erDiagram
     numeric iva_linea
     timestamptz created_at
     timestamptz updated_at
+    text descripcion
+    text imagen_url
   }
   ordenes_pedido {
     bigint id PK
@@ -734,19 +745,29 @@ Cotización del vendedor. Editable solo en COT_BORRADOR; al aprobarse genera una
 | `aprobada_en` | `timestamp with time zone` | Sí |  |  |
 | `created_at` | `timestamp with time zone` | No | `now()` |  |
 | `updated_at` | `timestamp with time zone` | No | `now()` |  |
+| `vigencia_dias` | `integer` | Sí |  | Días de validez de la proforma, contados desde su fecha de emisión. |
+| `forma_pago` | `text` | Sí |  | Forma de pago que PROPONE el vendedor. La definitiva la aprueba Contabilidad (`ordenes_pedido.condicion_pago`, D28). Valores: `CONTADO`, `CREDITO`. |
+| `credito_meses` | `integer` | Sí |  | Meses de crédito propuestos; solo con forma_pago = CREDITO. |
+| `medio_pago` | `text` | Sí |  | Medio de pago informado al cliente. Es informativo: el real se registra en cada pago. Valores: `TRANSFERENCIA`, `TARJETA`, `EFECTIVO`, `OTRO`. |
+| `plazo_entrega` | `text` | Sí |  | Plazo de entrega ofrecido al cliente, en texto libre. |
 
 - **Llave primaria:** `id`
 - **Única** `cotizaciones_numero_uk`: `numero`
 - **Llave foránea:** `cliente_id` → `erp.clientes` (`id`)
 - **Llave foránea:** `vendedor_id` → `erp.usuarios` (`id`)
 - **Regla** `cotizaciones_aprobada_en_ck`: `CHECK (((estado = 'COT_APROBADA'::text) = (aprobada_en IS NOT NULL)))`
+- **Regla** `cotizaciones_credito_completo_ck`: `CHECK (((NOT (forma_pago IS DISTINCT FROM 'CREDITO'::text)) = (credito_meses IS NOT NULL)))`
+- **Regla** `cotizaciones_credito_meses_ck`: `CHECK ((credito_meses > 0))`
 - **Regla** `cotizaciones_descuento_porcentaje_ck`: `CHECK (((descuento_porcentaje >= (0)::numeric) AND (descuento_porcentaje <= (100)::numeric)))`
 - **Regla** `cotizaciones_desglose_iva_ck`: `CHECK (((base_imponible + iva_total) = total_pagar))`
 - **Regla** `cotizaciones_estado_ck`: `CHECK ((estado = ANY (ARRAY['COT_BORRADOR'::text, 'COT_APROBADA'::text, 'COT_ANULADA'::text])))`
+- **Regla** `cotizaciones_forma_pago_ck`: `CHECK ((forma_pago = ANY (ARRAY['CONTADO'::text, 'CREDITO'::text])))`
 - **Regla** `cotizaciones_iva_porcentaje_ck`: `CHECK (((iva_porcentaje >= (0)::numeric) AND (iva_porcentaje <= (100)::numeric)))`
+- **Regla** `cotizaciones_medio_pago_ck`: `CHECK ((medio_pago = ANY (ARRAY['TRANSFERENCIA'::text, 'TARJETA'::text, 'EFECTIVO'::text, 'OTRO'::text])))`
 - **Regla** `cotizaciones_montos_ck`: `CHECK (((total_productos >= (0)::numeric) AND (descuento_total >= (0)::numeric) AND (base_imponible >= (0)::numeric) AND (iva_total >= (0)::numeric) AND (total_pagar >= (0)::numeric)))`
 - **Regla** `cotizaciones_numero_formato_ck`: `CHECK ((numero ~ '^COT-[0-9]{4}-[0-9]{6}$'::text))`
 - **Regla** `cotizaciones_total_pagar_ck`: `CHECK ((total_pagar = (total_productos - descuento_total)))`
+- **Regla** `cotizaciones_vigencia_dias_ck`: `CHECK (((vigencia_dias >= 1) AND (vigencia_dias <= 365)))`
 - **Índice:** `cotizaciones_cliente_id_idx (cliente_id)`
 - **Índice:** `cotizaciones_estado_idx (estado)`
 - **Índice:** `cotizaciones_vendedor_id_idx (vendedor_id)`
@@ -811,6 +832,8 @@ Productos de la cotización: individuales (box_id NULL) o contenido de una Posi 
 | `iva_linea` | `numeric(12,2)` | Sí |  | Solo individuales: IVA de la línea. |
 | `created_at` | `timestamp with time zone` | No | `now()` |  |
 | `updated_at` | `timestamp with time zone` | No | `now()` |  |
+| `descripcion` | `text` | Sí |  | Descripción del catálogo al guardar la cotización (snapshot). |
+| `imagen_url` | `text` | Sí |  | Dirección de la imagen del catálogo al guardar la cotización (snapshot). |
 
 - **Llave primaria:** `id`
 - **Llave foránea:** `box_id`, `cotizacion_id` → `erp.cotizacion_boxes` (`id`, `cotizacion_id`) — al borrar: CASCADE

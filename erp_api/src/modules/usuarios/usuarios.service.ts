@@ -20,6 +20,7 @@ function paraAuditoria(fila: repo.FilaUsuario) {
     username: fila.username,
     nombre: fila.nombre,
     email: fila.email,
+    telefono: fila.telefono,
     activo: fila.activo,
     roles: fila.roles,
   }
@@ -32,6 +33,7 @@ export function crearServicioUsuarios({ db, config }: { db: Db; config: ConfigAu
       username: fila.username,
       nombre: fila.nombre,
       email: fila.email,
+      telefono: fila.telefono,
       activo: fila.activo,
       roles: fila.roles,
       /** Bloqueado por intentos fallidos: no puede iniciar sesión hasta que lo desbloqueen. */
@@ -68,6 +70,7 @@ export function crearServicioUsuarios({ db, config }: { db: Db; config: ConfigAu
             username: datos.username,
             nombre: datos.nombre,
             email: datos.email,
+            telefono: datos.telefono,
             password_hash,
           })
           await repo.reemplazarRoles(trx, id, datos.roles)
@@ -113,6 +116,7 @@ export function crearServicioUsuarios({ db, config }: { db: Db; config: ConfigAu
         await repo.actualizarUsuario(trx, id, {
           nombre: datos.nombre,
           email: datos.email,
+          telefono: datos.telefono,
           activo: datos.activo,
           // Una contraseña nueva también levanta el bloqueo por intentos fallidos.
           ...(password_hash === undefined ? {} : { password_hash, intentos_fallidos: 0 }),

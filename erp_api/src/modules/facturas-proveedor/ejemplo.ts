@@ -109,7 +109,7 @@ function pdfDeEjemplo(datos: {
   doc.text('Clave de acceso:')
   doc.font('Courier').fontSize(9).text(datos.claveAcceso)
   doc.moveDown(0.6)
-  doc.font('Helvetica').fontSize(10).text('Cliente: Positronics (ejemplo)')
+  doc.font('Helvetica').fontSize(10).text('Cliente: Posi (ejemplo)')
   doc.moveDown(0.8)
 
   const columnas = [50, 120, 330, 380, 460]
@@ -195,7 +195,7 @@ export async function facturaDeEjemplo(opciones: OpcionesDeEjemplo): Promise<Fac
     `    <fechaEmision>${dia}/${mes}/${anio}</fechaEmision>`,
     '    <obligadoContabilidad>SI</obligadoContabilidad>',
     '    <tipoIdentificacionComprador>04</tipoIdentificacionComprador>',
-    '    <razonSocialComprador>Positronics (ejemplo)</razonSocialComprador>',
+    '    <razonSocialComprador>Posi (ejemplo)</razonSocialComprador>',
     '    <identificacionComprador>9999999999999</identificacionComprador>',
     `    <totalSinImpuestos>${subtotal}</totalSinImpuestos>`,
     '    <totalDescuento>0.00</totalDescuento>',

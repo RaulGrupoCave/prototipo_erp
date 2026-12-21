@@ -46,6 +46,10 @@ export function rutasCotizaciones(
     servicio.aprobar(sesionDe(peticion).usuario, idDeRuta(peticion.params, 'la cotización')),
   )
 
+  app.post('/api/cotizaciones/:id/enviar-correo', { preHandler: puedeEditar }, async (peticion) =>
+    servicio.enviarPorCorreo(sesionDe(peticion).usuario, idDeRuta(peticion.params, 'la cotización')),
+  )
+
   app.post('/api/cotizaciones/:id/anular', { preHandler: puedeEditar }, async (peticion) => ({
     cotizacion: await servicio.anular(sesionDe(peticion).usuario, idDeRuta(peticion.params, 'la cotización')),
   }))

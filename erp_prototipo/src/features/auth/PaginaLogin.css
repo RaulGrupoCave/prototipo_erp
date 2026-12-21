@@ -1,33 +1,37 @@
-/* Login: una hoja de papel sobre el fondo de tinta, con la franja de etiqueta arriba. */
+/* Login: una hoja de papel sobre el amarillo de marca, con la franja negra arriba. */
 .login {
   display: grid;
   place-items: center;
   min-height: 100svh;
   padding: 1.5rem;
-  background: var(--tinta);
+  background: var(--etiqueta);
 }
 
 .login__hoja {
   width: min(23rem, 100%);
   padding: 2rem 1.75rem 1.75rem;
-  border-top: 6px solid var(--etiqueta);
+  border-top: 6px solid var(--tinta);
   border-radius: var(--radio);
   background: var(--papel);
 }
 
 .login__marca {
   font-family: var(--fuente-rotulo);
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--tinta-suave);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-stretch: 75%;
 }
 
-.login__marca span {
-  color: var(--tinta);
+.login__logo {
+  width: auto;
+  height: 2rem;
 }
 
 .login__titulo {
-  margin: 0.25rem 0 1.5rem;
+  margin: 0.6rem 0 1.5rem;
   font-size: 2rem;
 }
 

@@ -175,6 +175,8 @@ export interface ErpClientes {
   registrado_en: Marca | null
   created_at: ConDefecto<Marca>
   updated_at: ConDefecto<Marca>
+  /** Persona de contacto. Se precarga con el representante legal que informa el SRI; el vendedor puede cambiarla. */
+  contacto: string | null
 }
 
 /** Correos leídos del buzón de facturas (IMAP). */
@@ -279,6 +281,10 @@ export interface ErpCotizacionItems {
   iva_linea: Numerico | null
   created_at: ConDefecto<Marca>
   updated_at: ConDefecto<Marca>
+  /** Descripción del catálogo al guardar la cotización (snapshot). */
+  descripcion: string | null
+  /** Dirección de la imagen del catálogo al guardar la cotización (snapshot). */
+  imagen_url: string | null
 }
 
 /** Cotización del vendedor. Editable solo en COT_BORRADOR; al aprobarse genera una orden de pedido. */
@@ -309,6 +315,16 @@ export interface ErpCotizaciones {
   aprobada_en: Marca | null
   created_at: ConDefecto<Marca>
   updated_at: ConDefecto<Marca>
+  /** Días de validez de la proforma, contados desde su fecha de emisión. */
+  vigencia_dias: number | null
+  /** Forma de pago que PROPONE el vendedor. La definitiva la aprueba Contabilidad (`ordenes_pedido.condicion_pago`, D28). */
+  forma_pago: 'CONTADO' | 'CREDITO' | null
+  /** Meses de crédito propuestos; solo con forma_pago = CREDITO. */
+  credito_meses: number | null
+  /** Medio de pago informado al cliente. Es informativo: el real se registra en cada pago. */
+  medio_pago: 'TRANSFERENCIA' | 'TARJETA' | 'EFECTIVO' | 'OTRO' | null
+  /** Plazo de entrega ofrecido al cliente, en texto libre. */
+  plazo_entrega: string | null
 }
 
 /** Despacho de la orden por Bodega, con guía y transportista (D19). Uno por orden. */
@@ -657,6 +673,8 @@ export interface ErpUsuarios {
   ultimo_login: Marca | null
   created_at: ConDefecto<Marca>
   updated_at: ConDefecto<Marca>
+  /** Teléfono que sale en la proforma cuando el usuario es el vendedor. */
+  telefono: string | null
 }
 
 export interface Database {

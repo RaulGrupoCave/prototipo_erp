@@ -7,6 +7,7 @@ import * as maestros from '../maestros/maestros.repository.ts'
 import { aBodega } from '../maestros/maestros.service.ts'
 import type { DatosRegistrarCliente } from './contabilidad.esquemas.ts'
 import * as repo from './contabilidad.repository.ts'
+import { condicionPropuesta, sigueLaPropuesta } from './pago-propuesto.ts'
 import { MAX_PARTES, MIN_PARTES, repartirEnPartes, resumenDePartes, validarCondicionDePago } from './partes-pago.ts'
 
 const yaRegistrada = () => conflicto('El cliente de esta orden ya fue registrado por Contabilidad')
@@ -53,6 +54,7 @@ export function crearServicioContabilidad({ db, clientes }: { db: Db; clientes: 
           tipoIdentificacion: fila.cliente_tipo_identificacion,
           identificacion: fila.cliente_identificacion,
           razonSocial: fila.cliente_razon_social,
+          contacto: fila.cliente_contacto,
           direccion: fila.cliente_direccion,
           ciudad: fila.cliente_ciudad,
           email: fila.cliente_email,
@@ -65,6 +67,11 @@ export function crearServicioContabilidad({ db, clientes }: { db: Db; clientes: 
           sri: clientes.datosDelSri(fila.cliente_sri_raw),
         },
         vendedor: { id: fila.vendedor_id, nombre: fila.vendedor_nombre },
+        /**
+         * Forma de pago que registró el vendedor, ya llevada a condición de pago para que
+         * Contabilidad solo la apruebe (o la cambie). `null` si el vendedor no la indicó.
+         */
+        pagoPropuesto: condicionPropuesta(fila),
         tipoClienteId: tipoPrecargado?.id ?? null,
         bodegaId: bodegaPrecargada?.id ?? null,
         opciones: {
@@ -132,6 +139,8 @@ export function crearServicioContabilidad({ db, clientes }: { db: Db; clientes: 
         if (!condicion.valida) Object.assign(campos, condicion.campos)
         if (!condicion.valida || Object.keys(campos).length > 0) throw datosInvalidos(campos)
 
+        const propuesta = condicionPropuesta(await repo.leerPagoPropuesto(trx, ordenId))
+
         await clientes.registrar(
           trx,
           orden.cliente_id,
@@ -166,6 +175,8 @@ export function crearServicioContabilidad({ db, clientes }: { db: Db; clientes: 
             bodegaId: datos.bodegaId,
             condicionPago: datos.condicionPago,
             partes: condicion.partes,
+            /** ¿Aprobó lo que propuso el vendedor? `null` si no había propuesta. */
+            pagoSegunVendedor: sigueLaPropuesta(propuesta, datos.condicionPago),
             observacion: datos.observacion,
           },
         })

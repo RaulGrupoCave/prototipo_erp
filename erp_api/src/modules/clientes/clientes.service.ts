@@ -12,12 +12,18 @@ import * as repo from './clientes.repository.ts'
 
 /** Lo que el SRI dijo del cliente: sus datos ya leídos + la respuesta original (`clientes.sri_raw`). */
 interface SriGuardado {
-  datos: { razonSocial: string; direccion: string | null; ciudad: string | null; email: string | null }
+  datos: {
+    razonSocial: string
+    direccion: string | null
+    ciudad: string | null
+    email: string | null
+    representanteLegal: string | null
+  }
   respuesta: ValorJson
 }
 
 const aSriGuardado = (sri: DatosSri): SriGuardado => ({
-  datos: { razonSocial: sri.razonSocial, direccion: sri.direccion, ciudad: sri.ciudad, email: sri.email },
+  datos: { razonSocial: sri.razonSocial, direccion: sri.direccion, ciudad: sri.ciudad, email: sri.email, representanteLegal: sri.representanteLegal },
   respuesta: sri.respuesta,
 })
 
@@ -33,6 +39,7 @@ function leerSriGuardado(valor: ValorJson): SriGuardado | null {
       direccion: texto(datos.direccion),
       ciudad: texto(datos.ciudad),
       email: texto(datos.email),
+      representanteLegal: texto(datos.representanteLegal),
     },
     respuesta: valor.respuesta ?? null,
   }
@@ -42,7 +49,7 @@ function leerSriGuardado(valor: ValorJson): SriGuardado | null {
 const igual = (a: string | null, b: string | null) =>
   (a ?? '').trim().replace(/\s+/g, ' ').toLowerCase() === (b ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
 
-/** ¿El vendedor cambió algo de lo que trajo el SRI? Lo que el SRI no trajo no cuenta (D8). */
+/** ¿El vendedor cambió algo de lo que trajo el SRI? Lo que el SRI no trajo no cuenta (D8), ni el contacto: puede ser otra persona. */
 function corrigioAlSri(
   sri: SriGuardado['datos'],
   datos: Pick<DatosCliente, 'razonSocial' | 'direccion' | 'ciudad' | 'email'>,
@@ -61,6 +68,7 @@ function aCliente(fila: repo.FilaCliente) {
     tipoIdentificacion: fila.tipo_identificacion,
     identificacion: fila.identificacion,
     razonSocial: fila.razon_social,
+    contacto: fila.contacto,
     direccion: fila.direccion,
     ciudad: fila.ciudad,
     email: fila.email,
@@ -74,6 +82,7 @@ function aCliente(fila: repo.FilaCliente) {
 
 const paraAuditoria = (fila: {
   razon_social: string
+  contacto: string | null
   direccion: string | null
   ciudad: string | null
   email: string
@@ -81,6 +90,7 @@ const paraAuditoria = (fila: {
   datos_corregidos: boolean
 }) => ({
   razonSocial: fila.razon_social,
+  contacto: fila.contacto,
   direccion: fila.direccion,
   ciudad: fila.ciudad,
   email: fila.email,
@@ -113,6 +123,7 @@ export function crearServicioClientes({ db, sri }: { db: Db; sri: ServicioSri })
 
       const valores: repo.ValoresCliente = {
         razon_social: datos.razonSocial,
+        contacto: datos.contacto,
         direccion: datos.direccion,
         ciudad: datos.ciudad,
         email: datos.email,
@@ -149,6 +160,7 @@ export function crearServicioClientes({ db, sri }: { db: Db; sri: ServicioSri })
 
       const cambio =
         existente.razon_social !== valores.razon_social ||
+        existente.contacto !== valores.contacto ||
         existente.direccion !== valores.direccion ||
         existente.ciudad !== valores.ciudad ||
         existente.email !== valores.email ||
@@ -218,6 +230,7 @@ export function crearServicioClientes({ db, sri }: { db: Db; sri: ServicioSri })
 
       const valores: repo.ValoresCliente = {
         razon_social: datos.razonSocial,
+        contacto: datos.contacto,
         direccion: datos.direccion,
         ciudad: datos.ciudad,
         email: datos.email,

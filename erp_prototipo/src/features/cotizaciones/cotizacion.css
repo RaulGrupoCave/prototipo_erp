@@ -197,3 +197,12 @@
   font-size: 1.25rem;
   font-variant-numeric: tabular-nums;
 }
+
+/* ── Proforma y condiciones comerciales ── */
+.acciones--proforma {
+  margin-bottom: 1rem;
+}
+
+.condiciones {
+  margin-top: 1rem;
+}

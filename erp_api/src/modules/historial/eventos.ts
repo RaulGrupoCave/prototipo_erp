@@ -1,5 +1,6 @@
 import { dineroLegible, esDecimalValido, porcentajeLegible } from '../../comun/dinero.ts'
 import type { ValorJson } from '../../db/tipos.generado.ts'
+import { NOMBRE_FORMA_PAGO, NOMBRE_MEDIO_PAGO } from '../cotizaciones/condiciones.ts'
 import type { FilaEvento, Nombres } from './historial.repository.ts'
 
 /** De qué trata un paso del historial; el front le pone nombre y color. */
@@ -86,6 +87,27 @@ const posiBoxes: Lector = (valor) =>
     )
     .join('; ') || null
 
+const condicionesComerciales: Lector = (valor) => {
+  const condiciones = objeto(valor)
+  const nombre = (nombres: Record<string, string>, clave: ValorJson | undefined) => {
+    const codigo = texto(clave)
+    return codigo === null ? null : (nombres[codigo] ?? codigo)
+  }
+  const meses = texto(condiciones.creditoMeses)
+  const vigencia = texto(condiciones.vigenciaDias)
+  return (
+    [
+      nombre(NOMBRE_FORMA_PAGO, condiciones.formaPago),
+      meses && `${meses} ${meses === '1' ? 'mes' : 'meses'}`,
+      nombre(NOMBRE_MEDIO_PAGO, condiciones.medioPago),
+      vigencia && `vigencia ${vigencia} ${vigencia === '1' ? 'día' : 'días'}`,
+      condiciones.plazoEntrega ? `entrega: ${texto(condiciones.plazoEntrega)}` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ') || null
+  )
+}
+
 const NOMBRE_CONDICION: Record<string, string> = { COMPLETO: 'Pago completo', POR_PARTES: 'Por partes' }
 const NOMBRE_ORIGEN: Record<string, string> = { CORREO: 'Llegó por correo', MANUAL: 'Subida a mano' }
 const DESTINO_CORREO: Record<string, string> = {
@@ -136,12 +158,15 @@ function describir(fila: Omit<FilaEvento, 'created_at'>, { nombres, verDetalleDe
         ['descuentoPorcentaje', 'Descuento', porcentaje],
         ['totalPagar', 'Total', dinero],
         ['observacion', 'Observación', texto],
+        ['condiciones', 'Condiciones comerciales', condicionesComerciales],
       ])
       // Las ediciones anteriores a la Fase 10 no guardaban los productos: de ellas no se afirma nada.
       return { tipo: 'COTIZACION', titulo: 'Cotización editada', datos: 'productos' in antes ? avisoSinCambios(cambios) : [], cambios }
     }
     case 'cotizaciones.APROBAR':
       return { tipo: 'COTIZACION', titulo: 'Cotización aprobada', datos: datos(['Generó la orden', texto(despues.ordenNumero)]) }
+    case 'cotizaciones.ENVIAR_CORREO':
+      return { tipo: 'COTIZACION', titulo: 'Proforma enviada por correo', datos: datos(['Destinatario', texto(despues.destinatario)]) }
 
     // ── Orden de pedido ──
     case 'ordenes_pedido.CREAR':
@@ -164,6 +189,10 @@ function describir(fila: Omit<FilaEvento, 'created_at'>, { nombres, verDetalleDe
           ['Bodega', bodega(despues.bodegaId)],
           ['Condición de pago', condicion === null ? null : (NOMBRE_CONDICION[condicion] ?? condicion)],
           ['Partes', partes.join(' · ') || null],
+          [
+            'Forma de pago del vendedor',
+            despues.pagoSegunVendedor === true ? 'Aprobada' : despues.pagoSegunVendedor === false ? 'Cambiada por Contabilidad' : null,
+          ],
           ['Observación', texto(despues.observacion)],
         ),
         cambios: comparar(antes, despues, [['vendedorId', 'Vendedor de la orden', usuario]]),
@@ -213,6 +242,7 @@ function describir(fila: Omit<FilaEvento, 'created_at'>, { nombres, verDetalleDe
     case 'clientes.REGISTRAR': {
       const cambios = comparar(antes, despues, [
         ['razonSocial', 'Nombre o razón social', texto],
+        ['contacto', 'Contacto', texto],
         ['email', 'Correo', texto],
         ['telefono', 'Teléfono', texto],
         ['direccion', 'Dirección', texto],

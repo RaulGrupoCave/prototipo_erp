@@ -13,6 +13,14 @@ export function rutasDocumentos(
   // El PDF del proveedor lleva el costo acordado: solo para quienes revisan facturas de proveedor.
   const puedeVerCostos = guardas.requierePermiso('factura_proveedor.ver')
 
+  // Proforma: la descarga quien puede ver la cotización (Bodega no ve cotizaciones).
+  app.get(
+    '/api/cotizaciones/:id/proforma',
+    { preHandler: guardas.requierePermiso('orden.ver_propias', 'orden.ver_todas') },
+    async (peticion, respuesta) =>
+      enviarArchivo(respuesta, await servicio.proforma(sesionDe(peticion).usuario, idDeRuta(peticion.params, 'la cotización'))),
+  )
+
   app.get('/api/ordenes/:id/pdf', { preHandler: puedeVerOrden }, async (peticion, respuesta) =>
     enviarArchivo(
       respuesta,

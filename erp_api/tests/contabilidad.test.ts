@@ -266,7 +266,7 @@ describe('Partes de pago: la suma debe igualar el total (PLAN §1.9, D28, D32)',
     expect(repartirEnPartes('100.00', 2)).toEqual(['50.00', '50.00'])
     expect(repartirEnPartes('100.00', 3)).toEqual(['33.33', '33.33', '33.34'])
     expect(repartirEnPartes('0.05', 3)).toEqual(['0.01', '0.01', '0.03'])
-    for (const partes of [2, 3, 7, MAX_PARTES]) {
+    for (const partes of [2, 3, 7, 12, 48]) {
       expect(resumenDePartes('157.14', repartirEnPartes('157.14', partes)).estado).toBe('CUADRA')
     }
   })
@@ -291,14 +291,14 @@ describe('Partes de pago: la suma debe igualar el total (PLAN §1.9, D28, D32)',
     expect(validarCondicionDePago('100.00', 'COMPLETO', ['30.00', '70.00'])).toEqual({ valida: true, partes: [] })
   })
 
-  it('pago POR_PARTES: de 2 a 12 partes, todas mayores que cero, que sumen el total', () => {
+  it('pago POR_PARTES: al menos 2 partes, todas mayores que cero, que sumen el total', () => {
     expect(validarCondicionDePago('100.00', 'POR_PARTES', ['25', '25.5', '49.50'])).toEqual({
       valida: true,
       partes: ['25.00', '25.50', '49.50'],
     })
     expect(validarCondicionDePago('100.00', 'POR_PARTES', ['100.00'])).toEqual({
       valida: false,
-      campos: { partes: 'Un pago por partes lleva de 2 a 12 partes' },
+      campos: { partes: 'Un pago por partes lleva al menos 2 partes' },
     })
     expect(validarCondicionDePago('100.00', 'POR_PARTES', [])).toMatchObject({ valida: false })
     expect(validarCondicionDePago('100.00', 'POR_PARTES', ['100.00', '0', '0.00'])).toEqual({
@@ -382,7 +382,7 @@ describe('Pantalla de registro: revisar lo que ingresó el vendedor (6.2)', () =
         direccion: 'Av. Ficticia 245 y Pasaje B',
         ciudad: 'Sangolquí',
         email: 'compras@tecvalle.cliente.test',
-        telefono: '',
+        telefono: '0220000500',
       },
       [{ sku: 'CAB-001', cantidad: 2 }],
     )
@@ -410,7 +410,7 @@ describe('Pantalla de registro: revisar lo que ingresó el vendedor (6.2)', () =
         identificacion: RUC_NUEVO,
         razonSocial: 'Tec. del Valle',
         email: 'compras@tecvalle.cliente.test',
-        telefono: null,
+        telefono: '0220000500',
         estado: 'PRE_REGISTRO',
         datosCorregidos: true,
         sri: { razonSocial: NOMBRE_SEGUN_SRI, direccion: 'Av. Ficticia 245 y Pasaje B', ciudad: 'Sangolquí', email: null },
@@ -418,7 +418,7 @@ describe('Pantalla de registro: revisar lo que ingresó el vendedor (6.2)', () =
       vendedor: { id: usuarios.vendedor1 },
       tipoClienteId: null,
       bodegaId: de(bodega, 'BOD-01'),
-      limites: { minPartes: 2, maxPartes: 12 },
+      limites: { minPartes: 2, maxPartes: MAX_PARTES },
       puedeRegistrar: true,
       puedeCambiarVendedor: true,
       puedeAgregarBodega: true,
@@ -553,8 +553,8 @@ describe('Pantalla de registro: revisar lo que ingresó el vendedor (6.2)', () =
       const conPartes = (partes: unknown[]) =>
         registrar('contabilidad', ordenNueva.id, cuerpoDeRegistro(registro, { condicionPago: 'POR_PARTES', partes }))
 
-      expect(error(await conPartes(['13.80'])).campos).toEqual({ partes: 'Un pago por partes lleva de 2 a 12 partes' })
-      expect(error(await conPartes([])).campos).toEqual({ partes: 'Un pago por partes lleva de 2 a 12 partes' })
+      expect(error(await conPartes(['13.80'])).campos).toEqual({ partes: 'Un pago por partes lleva al menos 2 partes' })
+      expect(error(await conPartes([])).campos).toEqual({ partes: 'Un pago por partes lleva al menos 2 partes' })
       expect(error(await conPartes(['13.80', '0'])).campos).toEqual({ 'partes.1': 'El monto debe ser mayor que cero' })
       expect(error(await conPartes(['10', '3'])).campos).toEqual({
         partes: 'Las partes suman $13,00 y el total de la orden es $13,80: faltan $0,80',

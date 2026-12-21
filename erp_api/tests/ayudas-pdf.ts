@@ -1,4 +1,5 @@
 import { inflateSync } from 'node:zlib'
+import { extractText, getDocumentProxy } from 'unpdf'
 
 /**
  * Texto de un PDF generado por el ERP, un renglón por cada texto pintado. Sirve para
@@ -30,4 +31,11 @@ export function textoDePdf(pdf: Buffer): string {
 /** Número de páginas del PDF. */
 export function paginasDePdf(pdf: Buffer): number {
   return [...pdf.toString('latin1').matchAll(/\/Type \/Page\b/g)].length
+}
+
+/** Texto y páginas del PDF. La proforma y las órdenes llevan fuentes incrustadas: `textoDePdf` no las entiende. */
+export async function leerPdf(pdf: Buffer) {
+  const documento = await getDocumentProxy(new Uint8Array(pdf))
+  const { text } = await extractText(documento, { mergePages: true })
+  return { texto: text.replace(/\s+/g, ' '), paginas: documento.numPages }
 }

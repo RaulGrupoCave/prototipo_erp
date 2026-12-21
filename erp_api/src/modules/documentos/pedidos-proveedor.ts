@@ -5,6 +5,8 @@ export interface LineaDeProveedor {
   productoId: number
   sku: string
   nombre: string
+  descripcion: string | null
+  imagenUrl: string | null
   /** Unidades en TODA la orden: sueltas + las que van dentro de Posi Box × N.º de boxes. */
   cantidad: number
   /** Precio acordado con el proveedor, con IVA (D17, D31). */
@@ -39,6 +41,8 @@ export function pedidosPorProveedor(orden: Pick<DatosOrden, 'items' | 'boxes'>):
       productoId: producto.productoId,
       sku: producto.sku,
       nombre: producto.nombre,
+      descripcion: producto.descripcion,
+      imagenUrl: producto.imagenUrl,
       cantidad: 0,
       costoUnitario: producto.costoUnitario,
       total: '0.00',

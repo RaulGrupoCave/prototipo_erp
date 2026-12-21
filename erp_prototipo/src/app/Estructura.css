@@ -1,4 +1,4 @@
-/* Marco: barra lateral de tinta a la izquierda y la pantalla actual a la derecha. */
+/* Marco: barra lateral negra, con el logo sobre amarillo, a la izquierda y la pantalla actual a la derecha. */
 .estructura {
   display: grid;
   grid-template-columns: 15rem minmax(0, 1fr);
@@ -17,16 +17,24 @@
   color: var(--papel);
 }
 
+/* Placa del logo: ocupa el margen superior de la barra; el menú no cambia de sitio. */
 .barra__marca {
-  padding: 0 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: -1.25rem 0 -0.5rem;
+  padding: 1.25rem 1.25rem 0.5rem;
+  background: var(--etiqueta);
+  color: var(--tinta);
   font-family: var(--fuente-rotulo);
   font-size: 1.35rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-weight: 700;
+  font-stretch: 75%;
 }
 
-.barra__marca span {
-  color: var(--etiqueta);
+.barra__logo {
+  width: auto;
+  height: 2rem;
 }
 
 .menu {
@@ -38,7 +46,7 @@
 .menu__enlace {
   padding: 0.6rem 1.25rem;
   border-left: 4px solid transparent;
-  color: #d6dcea;
+  color: #e0e0e0;
   text-decoration: none;
 }
 
@@ -47,12 +55,17 @@
   color: var(--papel);
 }
 
-/* La sección actual se marca como con resaltador: franja amarilla de etiqueta. */
-.menu__enlace--activo {
+/* La sección actual se marca como con resaltador: bloque amarillo de marca. */
+.menu__enlace--activo,
+.menu__enlace--activo:hover {
   border-left-color: var(--etiqueta);
-  background: rgb(255 255 255 / 0.1);
-  color: var(--papel);
+  background: var(--etiqueta);
+  color: var(--tinta);
   font-weight: 600;
+}
+
+.menu__enlace.menu__enlace--activo:focus-visible {
+  outline-color: var(--tinta);
 }
 
 .menu__enlace:focus-visible,
@@ -73,7 +86,7 @@
 
 .barra__roles {
   margin-bottom: 0.8rem;
-  color: #b9c2d6;
+  color: #bdbdbd;
   font-size: 0.9rem;
 }
 
@@ -111,7 +124,8 @@
   }
 
   .barra__marca {
-    padding: 0 1rem;
+    margin: -0.75rem 0 0;
+    padding: 0.75rem 1rem;
   }
 
   .barra__usuario {

@@ -163,8 +163,8 @@ describe('Conciliación contra los costos acordados (PLAN §1.8, D17, D31)', () 
   const pedido = {
     total: '92.40',
     lineas: [
-      { productoId: 1, sku: 'AUD-001', nombre: 'Audífonos inalámbricos', cantidad: 3, costoUnitario: '24.00', total: '72.00' },
-      { productoId: 2, sku: 'AUD-002', nombre: 'Audífonos con cable', cantidad: 3, costoUnitario: '6.80', total: '20.40' },
+      { productoId: 1, sku: 'AUD-001', nombre: 'Audífonos inalámbricos', descripcion: null, imagenUrl: null, cantidad: 3, costoUnitario: '24.00', total: '72.00' },
+      { productoId: 2, sku: 'AUD-002', nombre: 'Audífonos con cable', descripcion: null, imagenUrl: null, cantidad: 3, costoUnitario: '6.80', total: '20.40' },
     ],
   }
   const linea = (codigo: string | null, cantidad: string, subtotal: string, descripcion = 'x') => ({ codigo, descripcion, cantidad, subtotal })

@@ -2,8 +2,9 @@ import { sql } from 'kysely'
 import { normalizarDecimal } from '../../comun/dinero.ts'
 import type { Db } from '../../db/conexion.ts'
 import type { AlcanceOrdenes } from '../auth/visibilidad.ts'
-import { columnasDeSnapshot, type CotizacionArmada } from './armado.ts'
+import { columnasDeSnapshot, type CotizacionArmada, type ItemArmado } from './armado.ts'
 import type { Totales } from './calculo.ts'
+import type { ColumnasDeCondiciones } from './condiciones.ts'
 import type { FilaBox, FilaItem } from './detalle.ts'
 
 /** Cotizaciones que el alcance deja ver, con los datos de cabecera. */
@@ -25,6 +26,11 @@ function consultaVisible(db: Db, alcance: AlcanceOrdenes) {
       'c.iva_total',
       'c.total_pagar',
       'c.observacion',
+      'c.vigencia_dias',
+      'c.forma_pago',
+      'c.credito_meses',
+      'c.medio_pago',
+      'c.plazo_entrega',
       'c.aprobada_en',
       'c.created_at',
       'c.updated_at',
@@ -32,6 +38,7 @@ function consultaVisible(db: Db, alcance: AlcanceOrdenes) {
       'cl.tipo_identificacion as cliente_tipo_identificacion',
       'cl.identificacion as cliente_identificacion',
       'cl.razon_social as cliente_nombre',
+      'cl.contacto as cliente_contacto',
       'cl.direccion as cliente_direccion',
       'cl.ciudad as cliente_ciudad',
       'cl.email as cliente_email',
@@ -39,6 +46,8 @@ function consultaVisible(db: Db, alcance: AlcanceOrdenes) {
       'cl.estado as cliente_estado',
       'c.vendedor_id',
       'v.nombre as vendedor_nombre',
+      'v.email as vendedor_email',
+      'v.telefono as vendedor_telefono',
       'o.id as orden_id',
       'o.numero as orden_numero',
     ])
@@ -65,8 +74,11 @@ export function obtenerCotizacion(db: Db, alcance: AlcanceOrdenes, id: number) {
 
 export type FilaCotizacion = Awaited<ReturnType<typeof listarCotizaciones>>[number]
 
+/** Ítem con lo que solo usa la proforma: descripción e imagen del producto. */
+export type FilaItemCotizacion = FilaItem & { descripcion: string | null; imagen_url: string | null }
+
 /** Boxes e ítems guardados de una cotización, en el orden en que se muestran. */
-export async function leerLineas(db: Db, cotizacionId: number): Promise<{ boxes: FilaBox[]; items: FilaItem[] }> {
+export async function leerLineas(db: Db, cotizacionId: number): Promise<{ boxes: FilaBox[]; items: FilaItemCotizacion[] }> {
   const [boxes, items] = await Promise.all([
     db
       .selectFrom('erp.cotizacion_boxes')
@@ -94,6 +106,8 @@ export async function leerLineas(db: Db, cotizacionId: number): Promise<{ boxes:
         'producto_id',
         'sku',
         'nombre',
+        'descripcion',
+        'imagen_url',
         'cantidad',
         'precio_unitario',
         'total_linea',
@@ -125,7 +139,7 @@ export function bloquearCotizacion(trx: Db, id: number) {
     .executeTakeFirst()
 }
 
-interface Cabecera {
+interface Cabecera extends ColumnasDeCondiciones {
   cliente_id: number
   descuento_porcentaje: string
   iva_porcentaje: string
@@ -173,6 +187,12 @@ export async function marcarAnulada(trx: Db, id: number): Promise<void> {
   await trx.updateTable('erp.cotizaciones').set({ estado: 'COT_ANULADA' }).where('id', '=', id).execute()
 }
 
+const columnasDeItem = (item: ItemArmado) => ({
+  ...columnasDeSnapshot(item),
+  descripcion: item.descripcion,
+  imagen_url: item.imagenUrl,
+})
+
 /** Deja la cotización exactamente con las líneas de `armada` (borra las anteriores). */
 export async function reemplazarLineas(trx: Db, cotizacionId: number, armada: CotizacionArmada): Promise<void> {
   // Al borrar las boxes, sus ítems se van con ellas (ON DELETE CASCADE).
@@ -186,7 +206,7 @@ export async function reemplazarLineas(trx: Db, cotizacionId: number, armada: Co
         armada.items.map((item) => ({
           cotizacion_id: cotizacionId,
           box_id: null,
-          ...columnasDeSnapshot(item),
+          ...columnasDeItem(item),
           total_linea: item.totalLinea,
           descuento_linea: item.descuentoLinea,
           base_linea: item.baseLinea,
@@ -218,7 +238,7 @@ export async function reemplazarLineas(trx: Db, cotizacionId: number, armada: Co
 
     await trx
       .insertInto('erp.cotizacion_items')
-      .values(box.items.map((item) => ({ cotizacion_id: cotizacionId, box_id: boxId, ...columnasDeSnapshot(item) })))
+      .values(box.items.map((item) => ({ cotizacion_id: cotizacionId, box_id: boxId, ...columnasDeItem(item) })))
       .execute()
   }
 }

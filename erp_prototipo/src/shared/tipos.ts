@@ -26,6 +26,8 @@ export interface UsuarioAdmin {
   username: string
   nombre: string
   email: string
+  /** Sale en la proforma cuando es el vendedor. */
+  telefono: string | null
   activo: boolean
   roles: CodigoRol[]
   bloqueado: boolean
@@ -77,6 +79,8 @@ export interface Contribuyente {
   direccion: string | null
   ciudad: string | null
   email: string | null
+  /** Solo en sociedades: se propone como contacto. */
+  representanteLegal: string | null
 }
 
 /** Cliente que ya existe en el ERP. */
@@ -85,6 +89,7 @@ export interface ClienteEncontrado {
   tipoIdentificacion: 'RUC' | 'CEDULA'
   identificacion: string
   razonSocial: string
+  contacto: string | null
   direccion: string | null
   ciudad: string | null
   email: string
@@ -160,6 +165,7 @@ export interface ClienteDocumento {
   tipoIdentificacion: 'RUC' | 'CEDULA'
   identificacion: string
   nombre: string
+  contacto: string | null
   direccion: string | null
   ciudad: string | null
   email: string
@@ -178,13 +184,36 @@ export interface DetalleDocumento extends ResumenDocumento {
   totales: Totales
 }
 
+export type FormaPagoPropuesta = 'CONTADO' | 'CREDITO'
+export type MedioPago = 'TRANSFERENCIA' | 'TARJETA' | 'EFECTIVO' | 'OTRO'
+
+/** Condiciones comerciales de la proforma; `null` = por confirmar. */
+export interface Condiciones {
+  vigenciaDias: number | null
+  /** La propone el vendedor; la definitiva la aprueba Contabilidad. */
+  formaPago: FormaPagoPropuesta | null
+  creditoMeses: number | null
+  medioPago: MedioPago | null
+  plazoEntrega: string | null
+}
+
+/** Forma de pago que registró el vendedor en la cotización de una orden. */
+export interface PagoPropuesto {
+  formaPago: FormaPagoPropuesta
+  creditoMeses: number | null
+  medioPago: MedioPago | null
+}
+
 export interface DetalleCotizacion extends DetalleDocumento {
+  condiciones: Condiciones
   aprobadaEn: string | null
   /** Orden de pedido que generó al aprobarse. */
   orden: { id: number; numero: string } | null
   /** Lo que este usuario puede hacer; la API lo vuelve a comprobar. */
   puedeEditar: boolean
   puedeAprobar: boolean
+  /** Enviar la proforma al cliente. */
+  puedeEnviar: boolean
 }
 
 export type CondicionPago = 'COMPLETO' | 'POR_PARTES'
@@ -196,6 +225,8 @@ export interface RegistroOrden {
   condicionPago: CondicionPago
   /** Solo en un pago por partes; la suma es el total de la orden. */
   partes: { numero: number; monto: string }[]
+  /** ¿Contabilidad aprobó lo que propuso el vendedor? `null` si no había propuesta. */
+  pagoSegunVendedor: boolean | null
   registradoPor: string | null
   registradoEn: string | null
   observacion: string | null
@@ -241,6 +272,8 @@ export interface DespachoRegistrado {
 export interface DetalleOrden extends DetalleDocumento {
   /** `visible`: si este usuario puede abrir la cotización de origen. */
   cotizacion: { id: number; numero: string; visible: boolean }
+  /** Lo que propuso el vendedor; `null` si no lo indicó. */
+  pagoPropuesto: PagoPropuesto | null
   /** `null` mientras Contabilidad no registra al cliente. */
   registro: RegistroOrden | null
   /** `null` mientras Contabilidad no registra al cliente. */
@@ -278,6 +311,7 @@ export interface DatosSri {
   direccion: string | null
   ciudad: string | null
   email: string | null
+  representanteLegal: string | null
 }
 
 /** Lo que necesita la pantalla de registro (`GET /ordenes/:id/registro-cliente`). */
@@ -288,6 +322,7 @@ export interface RegistroCliente {
     tipoIdentificacion: 'RUC' | 'CEDULA'
     identificacion: string
     razonSocial: string
+    contacto: string | null
     direccion: string | null
     ciudad: string | null
     email: string
@@ -298,6 +333,8 @@ export interface RegistroCliente {
     sri: DatosSri | null
   }
   vendedor: Opcion
+  /** Lo que propuso el vendedor, ya llevado a condición de pago por la API. */
+  pagoPropuesto: (PagoPropuesto & { condicionPago: CondicionPago }) | null
   /** Precargas: lo que el cliente ya tenía, o la bodega por defecto. */
   tipoClienteId: number | null
   bodegaId: number | null

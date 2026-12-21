@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useId, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api, camposDe, ErrorApi, mensajeDe } from '../../shared/api.ts'
+import { BotonDescarga } from '../../shared/BotonDescarga.tsx'
 import { Dialogo } from '../../shared/Dialogo.tsx'
 import { formatoDinero } from '../../shared/formato.ts'
 import { ResumenTotales } from '../../shared/ResumenTotales.tsx'
@@ -27,7 +28,9 @@ import {
   itemDeProducto,
 } from './borrador.ts'
 import { BuscadorProductos } from './BuscadorProductos.tsx'
+import { EnviarProforma } from './EnviarProforma.tsx'
 import { SeccionCliente } from './SeccionCliente.tsx'
+import { SeccionCondiciones } from './SeccionCondiciones.tsx'
 import { TarjetaBox } from './TarjetaBox.tsx'
 
 interface Props {
@@ -225,7 +228,7 @@ export function EditorCotizacion({ inicial, avisoInicial = null }: Props) {
         <div className="documento__principal">
           <SeccionCliente
             cliente={borrador.cliente}
-            alCambiar={(cliente) => cambiar((actual) => ({ ...actual, cliente }))}
+            alCambiar={(cambio) => cambiar((actual) => ({ ...actual, cliente: cambio(actual.cliente) }))}
             alEncontrar={alEncontrarCliente}
             errores={errores}
           />
@@ -350,6 +353,12 @@ export function EditorCotizacion({ inicial, avisoInicial = null }: Props) {
             </div>
           </section>
 
+          <SeccionCondiciones
+            condiciones={borrador.condiciones}
+            alCambiar={(condiciones) => cambiar((actual) => ({ ...actual, condiciones }))}
+            errores={errores}
+          />
+
           <section className="panel" aria-labelledby={`${id}-cierre`}>
             <h2 id={`${id}-cierre`}>Descuento y observación</h2>
             <div className="rejilla rejilla--descuento">
@@ -453,6 +462,13 @@ export function EditorCotizacion({ inicial, avisoInicial = null }: Props) {
                   Aprobar y generar orden
                 </button>
               )}
+              {/* La proforma sale de lo guardado: con cambios pendientes no diría lo que se ve en pantalla. */}
+              {inicial && !hayCambios && (
+                <>
+                  <BotonDescarga ruta={`/cotizaciones/${inicial.id}/proforma`}>Descargar proforma (PDF)</BotonDescarga>
+                  {inicial.puedeEnviar && <EnviarProforma cotizacion={inicial} />}
+                </>
+              )}
               {inicial && (
                 <button type="button" className="boton boton--peligro" disabled={ocupado} onClick={() => setConfirmando('anular')}>
                   Anular cotización
@@ -463,7 +479,7 @@ export function EditorCotizacion({ inicial, avisoInicial = null }: Props) {
               {inicial === null
                 ? 'Todavía no está guardada. Guarda el borrador para poder aprobarla.'
                 : hayCambios
-                  ? 'Hay cambios sin guardar.'
+                  ? 'Hay cambios sin guardar. Guárdalos para descargar o enviar la proforma.'
                   : 'Todos los cambios están guardados.'}
             </p>
           </section>

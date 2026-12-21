@@ -1,4 +1,4 @@
-import type { DetalleCotizacion, PosiBoxCatalogo, ProductoCatalogo } from '../../shared/tipos.ts'
+import type { DetalleCotizacion, FormaPagoPropuesta, MedioPago, PosiBoxCatalogo, ProductoCatalogo } from '../../shared/tipos.ts'
 
 /**
  * Lo que el vendedor tiene en pantalla mientras arma la cotización. Aquí NO hay
@@ -31,14 +31,25 @@ export interface BoxBorrador {
 export interface ClienteBorrador {
   identificacion: string
   razonSocial: string
+  contacto: string
   direccion: string
   ciudad: string
   email: string
   telefono: string
 }
 
+/** Condiciones comerciales de la proforma; vacío = "Por confirmar". */
+export interface CondicionesBorrador {
+  vigenciaDias: string
+  formaPago: FormaPagoPropuesta | ''
+  creditoMeses: string
+  medioPago: MedioPago | ''
+  plazoEntrega: string
+}
+
 export interface Borrador {
   cliente: ClienteBorrador
+  condiciones: CondicionesBorrador
   descuento: string
   observacion: string
   items: ItemBorrador[]
@@ -49,7 +60,8 @@ export interface Borrador {
 export const MAX_UNIDADES_BOX = 4
 
 export const borradorVacio = (): Borrador => ({
-  cliente: { identificacion: '', razonSocial: '', direccion: '', ciudad: '', email: '', telefono: '' },
+  cliente: { identificacion: '', razonSocial: '', contacto: '', direccion: '', ciudad: '', email: '', telefono: '' },
+  condiciones: { vigenciaDias: '', formaPago: '', creditoMeses: '', medioPago: '', plazoEntrega: '' },
   descuento: '0',
   observacion: '',
   items: [],
@@ -64,10 +76,18 @@ export function borradorDesde(cotizacion: DetalleCotizacion): Borrador {
     cliente: {
       identificacion: cotizacion.cliente.identificacion,
       razonSocial: cotizacion.cliente.nombre,
+      contacto: cotizacion.cliente.contacto ?? '',
       direccion: cotizacion.cliente.direccion ?? '',
       ciudad: cotizacion.cliente.ciudad ?? '',
       email: cotizacion.cliente.email,
       telefono: cotizacion.cliente.telefono ?? '',
+    },
+    condiciones: {
+      vigenciaDias: cotizacion.condiciones.vigenciaDias?.toString() ?? '',
+      formaPago: cotizacion.condiciones.formaPago ?? '',
+      creditoMeses: cotizacion.condiciones.creditoMeses?.toString() ?? '',
+      medioPago: cotizacion.condiciones.medioPago ?? '',
+      plazoEntrega: cotizacion.condiciones.plazoEntrega ?? '',
     },
     descuento: sinCerosDeMas(cotizacion.descuentoPorcentaje),
     observacion: cotizacion.observacion ?? '',
@@ -173,6 +193,13 @@ export function contenidoDe(borrador: Borrador) {
 
 export const cuerpoDe = (borrador: Borrador) => ({
   cliente: borrador.cliente,
+  condiciones: {
+    vigenciaDias: borrador.condiciones.vigenciaDias === '' ? null : entero(borrador.condiciones.vigenciaDias),
+    formaPago: borrador.condiciones.formaPago || null,
+    creditoMeses: borrador.condiciones.creditoMeses === '' ? null : entero(borrador.condiciones.creditoMeses),
+    medioPago: borrador.condiciones.medioPago || null,
+    plazoEntrega: borrador.condiciones.plazoEntrega,
+  },
   observacion: borrador.observacion,
   ...contenidoDe(borrador),
 })

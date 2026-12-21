@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router'
 import { puede, useCerrarSesion, useUsuario } from '../features/auth/sesion.ts'
 import { Campana } from '../features/notificaciones/Campana.tsx'
+import { Logo } from '../shared/Logo.tsx'
 import { NOMBRE_ROL } from '../shared/tipos.ts'
 import { seccionesDe } from './navegacion.ts'
 import './Estructura.css'
@@ -16,7 +17,7 @@ export function Estructura() {
     <div className="estructura">
       <header className="barra">
         <p className="barra__marca">
-          Positronics <span>ERP</span>
+          <Logo className="barra__logo" /> ERP
         </p>
 
         <nav className="menu" aria-label="Secciones">

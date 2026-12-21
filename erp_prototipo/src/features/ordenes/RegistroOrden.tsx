@@ -37,6 +37,11 @@ export function RegistroOrden({ registro }: { registro: Registro }) {
                 </ul>
               </>
             )}
+            {registro.pagoSegunVendedor !== null && (
+              <span className="tabla__secundario">
+                {registro.pagoSegunVendedor ? 'Contabilidad aprobó lo que registró el vendedor' : 'Contabilidad cambió lo que registró el vendedor'}
+              </span>
+            )}
           </dd>
         </div>
         <div>

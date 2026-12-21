@@ -13,6 +13,8 @@ export interface ProductoCatalogo {
   sku: string
   nombre: string
   descripcion: string | null
+  /** Dirección de su imagen, si tiene; sale en la proforma. */
+  imagenUrl: string | null
   /** Precio de venta CON IVA (D4). */
   precioVenta: string
   /** Costo acordado con el proveedor, CON IVA (D17, D31). No se muestra al vendedor. */

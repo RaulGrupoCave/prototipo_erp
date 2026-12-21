@@ -11,7 +11,8 @@ import { type AdaptadorSri, SriNoDisponible } from './sri.adaptador.ts'
  *
  * - Solo se consulta por RUC. Para una cédula se prueba el RUC de persona natural
  *   (cédula + `001`); si no tiene RUC, el vendedor escribe los datos a mano.
- * - No devuelve correo: el vendedor siempre lo ingresa (D8).
+ * - En una sociedad trae al representante legal; en una persona natural, no.
+ * - No devuelve teléfono ni correo: el vendedor siempre lo ingresa (D8).
  */
 export function crearSriReal({ urlBase, timeoutMs }: { urlBase: string; timeoutMs: number }): AdaptadorSri {
   async function pedir(ruta: string, parametros: Record<string, string>): Promise<ValorJson | undefined> {
@@ -63,6 +64,7 @@ export function crearSriReal({ urlBase, timeoutMs }: { urlBase: string; timeoutM
         direccion,
         ciudad,
         email: null,
+        representanteLegal: texto(primerObjeto(contribuyente.representantesLegales)?.nombre),
         respuesta: { origen: 'sri', contribuyente, establecimientos: establecimientos ?? null },
       }
     },

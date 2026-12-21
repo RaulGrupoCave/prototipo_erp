@@ -14,6 +14,7 @@ const CONTRIBUYENTES: Omit<DatosSri, 'respuesta'>[] = [
     direccion: 'Av. Inventada 100 y Calle Uno',
     ciudad: 'Quito',
     email: null,
+    representanteLegal: 'Andrade Luna Carla Sofía (ejemplo)',
   },
   {
     tipoIdentificacion: 'RUC',
@@ -22,6 +23,7 @@ const CONTRIBUYENTES: Omit<DatosSri, 'respuesta'>[] = [
     direccion: 'Calle Imaginaria 22-10',
     ciudad: 'Quito',
     email: null,
+    representanteLegal: null,
   },
   {
     tipoIdentificacion: 'CEDULA',
@@ -30,6 +32,7 @@ const CONTRIBUYENTES: Omit<DatosSri, 'respuesta'>[] = [
     direccion: 'Cdla. Supuesta Mz. 4 V. 12',
     ciudad: 'Guayaquil',
     email: null,
+    representanteLegal: null,
   },
   // Todavía no son clientes del ERP:
   {
@@ -39,6 +42,7 @@ const CONTRIBUYENTES: Omit<DatosSri, 'respuesta'>[] = [
     direccion: 'Av. Ficticia 245 y Pasaje B',
     ciudad: 'Sangolquí',
     email: null,
+    representanteLegal: 'Valle Torres Diego Andrés (ejemplo)',
   },
   {
     // El único que trae correo: permite probar que se autocompleta cuando existe.
@@ -48,6 +52,7 @@ const CONTRIBUYENTES: Omit<DatosSri, 'respuesta'>[] = [
     direccion: 'Calle de Muestra 8-15',
     ciudad: 'Cuenca',
     email: 'asalazar@contribuyente.test',
+    representanteLegal: null,
   },
 ]
 

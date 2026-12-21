@@ -2,11 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { NoEncontrada } from '../../app/guardas.tsx'
 import { api, ErrorApi, mensajeDe } from '../../shared/api.ts'
+import { BotonDescarga } from '../../shared/BotonDescarga.tsx'
 import { DetalleDocumento } from '../../shared/DetalleDocumento.tsx'
 import { estadoLegible, formatoFechaHora } from '../../shared/formato.ts'
 import type { DetalleCotizacion } from '../../shared/tipos.ts'
 import { useAvisoDeNavegacion } from '../../shared/useAvisoDeNavegacion.ts'
+import { CondicionesCotizacion } from './CondicionesCotizacion.tsx'
 import { EditorCotizacion } from './EditorCotizacion.tsx'
+import { EnviarProforma } from './EnviarProforma.tsx'
 import './cotizacion.css'
 
 function Volver() {
@@ -98,7 +101,14 @@ export function PaginaCotizacion() {
           {cotizacion.estado === 'COT_BORRADOR' && (
             <p className="mensaje mensaje--neutro">Esta cotización está en borrador. Solo su vendedor puede editarla o aprobarla.</p>
           )}
+          {cotizacion.estado !== 'COT_ANULADA' && (
+            <div className="acciones acciones--proforma">
+              <BotonDescarga ruta={`/cotizaciones/${cotizacion.id}/proforma`}>Descargar proforma (PDF)</BotonDescarga>
+              {cotizacion.puedeEnviar && <EnviarProforma cotizacion={cotizacion} />}
+            </div>
+          )}
           <DetalleDocumento documento={cotizacion} />
+          <CondicionesCotizacion condiciones={cotizacion.condiciones} />
         </>
       )}
     </>

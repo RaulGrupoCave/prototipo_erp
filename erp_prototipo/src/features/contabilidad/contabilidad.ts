@@ -16,6 +16,7 @@ export const NOMBRE_CONDICION: Record<CondicionPago, string> = {
  */
 export interface FormularioDeRegistro {
   razonSocial: string
+  contacto: string
   direccion: string
   ciudad: string
   email: string
@@ -30,10 +31,13 @@ export interface FormularioDeRegistro {
   observacion: string
 }
 
+export const partesVacias = (numero: number): string[] => Array.from({ length: numero }, () => '')
+
 export function formularioDesde(registro: RegistroCliente): FormularioDeRegistro {
   const { cliente } = registro
   return {
     razonSocial: cliente.razonSocial,
+    contacto: cliente.contacto ?? '',
     direccion: cliente.direccion ?? '',
     ciudad: cliente.ciudad ?? '',
     email: cliente.email,
@@ -41,8 +45,10 @@ export function formularioDesde(registro: RegistroCliente): FormularioDeRegistro
     tipoClienteId: registro.tipoClienteId === null ? '' : String(registro.tipoClienteId),
     vendedorId: String(registro.vendedor.id),
     bodegaId: registro.bodegaId === null ? '' : String(registro.bodegaId),
-    condicionPago: '',
-    partes: [],
+    // Lo que propuso el vendedor queda elegido: Contabilidad lo aprueba (o lo cambia). Las cuotas
+    // empiezan vacías: cuántas son y de cuánto lo define ella.
+    condicionPago: registro.pagoPropuesto?.condicionPago ?? '',
+    partes: registro.pagoPropuesto?.condicionPago === 'POR_PARTES' ? partesVacias(registro.limites.minPartes) : [],
     observacion: '',
   }
 }
@@ -53,10 +59,16 @@ const idDe = (valor: string): number | null => (/^\d+$/.test(valor) ? Number(val
 /** Montos como los espera la API: acepta coma decimal (`"12,5"` → `"12.5"`). */
 export const montosDe = (partes: readonly string[]): string[] => partes.map((parte) => parte.trim().replace(',', '.'))
 
+/** ¿Se mantiene la forma de pago que propuso el vendedor? Los montos de las cuotas no cuentan: los pone Contabilidad. */
+export function sigueLaPropuesta(registro: RegistroCliente, formulario: FormularioDeRegistro): boolean {
+  return registro.pagoPropuesto !== null && registro.pagoPropuesto.condicionPago === formulario.condicionPago
+}
+
 export function cuerpoDe(formulario: FormularioDeRegistro) {
   return {
     cliente: {
       razonSocial: formulario.razonSocial,
+      contacto: formulario.contacto,
       direccion: formulario.direccion,
       ciudad: formulario.ciudad,
       email: formulario.email,

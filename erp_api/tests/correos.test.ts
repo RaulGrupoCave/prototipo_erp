@@ -13,7 +13,9 @@ import { crearServicioNotificaciones } from '../src/modules/notificaciones/notif
 import { sembrar } from '../src/seeds/index.ts'
 import { borrarCotizaciones, cerrarPool } from './ayudas.ts'
 import { type Cookies, type Entorno, type ErrorApi, iniciarSesion, pedir, prepararApi, restablecerUsuarios } from './ayudas-api.ts'
-import { textoDePdf } from './ayudas-pdf.ts'
+import { leerPdf } from './ayudas-pdf.ts'
+
+const textoDe = async (pdf: Buffer) => (await leerPdf(pdf)).texto
 
 // ── Formas de las respuestas que se revisan ──────────────────────────────────
 interface CorreoApi {
@@ -222,7 +224,7 @@ describe('Aprobar la cotización: PDF adjunto a cliente, vendedor y cada proveed
     const delCliente = pdfAdjunto(enviadoA(LOS_ANDES.email))
     expect(pdfAdjunto(enviadoA(CORREO_VENDEDOR1)).equals(delCliente)).toBe(true)
 
-    const texto = textoDePdf(delCliente)
+    const texto = await textoDe(delCliente)
     for (const esperado of [aprobada.orden.numero, LOS_ANDES.razonSocial, 'Posi Box Carga Total', '$39,90', '$49,90', 'Descuento (10 %)', '- $18,65', 'IVA 15 %', '$167,85']) {
       expect(texto, esperado).toContain(esperado)
     }
@@ -238,23 +240,22 @@ describe('Aprobar la cotización: PDF adjunto a cliente, vendedor y cada proveed
     expect(pdfs.andina.equals(pdfs.electroquito)).toBe(false)
     expect(pdfs.electroquito.equals(pdfs.pacifico)).toBe(false)
 
-    const andina = textoDePdf(pdfs.andina)
+    const andina = await textoDe(pdfs.andina)
     expect(andina).toContain('AUD-001')
     expect(andina).toContain('$24,00')
     expect(andina).toContain('$48,00')
     expect(andina).not.toContain('CAB-001')
 
     // ElectroQuito: lo suyo va DENTRO de las Posi Box (1 por box × 2 boxes).
-    const electroquito = textoDePdf(pdfs.electroquito)
+    const electroquito = await textoDe(pdfs.electroquito)
     for (const esperado of ['CAR-001', '$8,20', '$16,40', 'BAT-001', '$17,00', '$34,00', '$50,40']) {
       expect(electroquito, esperado).toContain(esperado)
     }
 
     // Pacífico: 1 cable suelto + 2 por box × 2 boxes = 5, en una sola línea.
-    const pacifico = textoDePdf(pdfs.pacifico)
+    const pacifico = await textoDe(pdfs.pacifico)
     expect(pacifico).toContain('CAB-001')
-    expect(pacifico.split('\n')).toContain('5')
-    expect(pacifico).toContain('$15,50')
+    expect(pacifico).toMatch(/ 5 \$\d+,\d\d \$15,50/)
 
     for (const [nombre, texto] of Object.entries({ andina, electroquito, pacifico })) {
       expect(texto, nombre).toContain(aprobada.orden.numero)
@@ -474,7 +475,7 @@ describe('Cola de correos: un fallo no revierte la orden y se reintenta (5.2)', 
     expect(lista.correos.every((c) => c.estado === 'ENVIADO')).toBe(true)
 
     expect(entorno.correo.enviados.map((m) => m.destinatario)).toEqual([ELECTROQUITO])
-    expect(textoDePdf(pdfAdjunto(enviadoA(ELECTROQUITO)))).toContain('$50,40')
+    expect(await textoDe(pdfAdjunto(enviadoA(ELECTROQUITO)))).toContain('$50,40')
 
     const auditoria = await entorno.db
       .selectFrom('erp.auditoria')

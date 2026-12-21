@@ -1,6 +1,6 @@
 /*
  * Recorrido de un pedido: cinco pasos en fila, como las casillas de una guía de despacho.
- * Los pasos que le tocan al usuario se marcan con el amarillo de etiqueta.
+ * Los pasos que le tocan al usuario se marcan con el amarillo de marca.
  */
 .recorrido {
   display: grid;
@@ -30,9 +30,10 @@
 .paso__numero {
   font-family: var(--fuente-rotulo);
   font-size: 2rem;
-  font-weight: 600;
+  font-weight: 700;
+  font-stretch: 75%;
   line-height: 1;
-  color: #9aa4b6;
+  color: #767676;
 }
 
 .paso__titulo {

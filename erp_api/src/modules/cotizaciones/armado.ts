@@ -8,6 +8,9 @@ export interface ItemArmado {
   productoId: number
   sku: string
   nombre: string
+  /** Descripción e imagen del catálogo: solo van en la proforma. */
+  descripcion: string | null
+  imagenUrl: string | null
   proveedorId: number
   proveedorRuc: string
   proveedorNombre: string
@@ -125,6 +128,8 @@ export async function armarCotizacion(
       productoId: producto.id,
       sku: producto.sku,
       nombre: producto.nombre,
+      descripcion: producto.descripcion,
+      imagenUrl: producto.imagenUrl,
       proveedorId: proveedor.id,
       proveedorRuc: proveedor.ruc,
       proveedorNombre: proveedor.razonSocial,

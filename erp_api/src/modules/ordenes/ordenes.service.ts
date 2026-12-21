@@ -4,6 +4,7 @@ import { tienePermiso, type UsuarioSesion } from '../auth/permisos.ts'
 import { alcanceDeOrdenes, esEstadoParaBodega } from '../auth/visibilidad.ts'
 import { despachoParaOrden } from '../bodega/bodega.service.ts'
 import { leerPartes, ultimaRevision } from '../contabilidad/contabilidad.repository.ts'
+import { condicionPropuesta, sigueLaPropuesta } from '../contabilidad/pago-propuesto.ts'
 import { aLineas } from '../cotizaciones/detalle.ts'
 import { resumenParaOrden } from '../finanzas/finanzas.service.ts'
 import * as repo from './ordenes.repository.ts'
@@ -42,6 +43,7 @@ export function crearServicioOrdenes({ db }: { db: Db }) {
       const alcance = alcanceDeOrdenes(usuario)
       const fila = await repo.obtenerOrden(db, alcance, id)
       if (!fila) throw noEncontrado('la orden de pedido')
+      const propuesta = condicionPropuesta(fila)
       const registrada = fila.condicion_pago !== null
       const [{ boxes, items }, partes, revision, finanzas, despacho] = await Promise.all([
         repo.leerLineas(db, id),
@@ -58,6 +60,7 @@ export function crearServicioOrdenes({ db }: { db: Db }) {
           tipoIdentificacion: fila.cliente_tipo_identificacion,
           identificacion: fila.cliente_identificacion,
           nombre: fila.cliente_nombre,
+          contacto: fila.cliente_contacto,
           direccion: fila.cliente_direccion,
           ciudad: fila.cliente_ciudad,
           email: fila.cliente_email,
@@ -73,6 +76,10 @@ export function crearServicioOrdenes({ db }: { db: Db }) {
            */
           visible: alcance.todas || fila.cotizacion_vendedor_id === alcance.propiasDe,
         },
+        /** Forma de pago que propuso el vendedor en la cotización; la definitiva está en `registro`. */
+        pagoPropuesto: propuesta
+          ? { formaPago: propuesta.formaPago, creditoMeses: propuesta.creditoMeses, medioPago: propuesta.medioPago }
+          : null,
         /**
          * Lo que definió Contabilidad al registrar al cliente (Fase 6): tipo de cliente, bodega
          * y condición de pago. `null` mientras la orden sigue en OP_ENVIADA.
@@ -85,6 +92,8 @@ export function crearServicioOrdenes({ db }: { db: Db }) {
                 condicionPago: fila.condicion_pago,
                 /** Solo en un pago POR_PARTES; la suma es el total de la orden. */
                 partes: partes.map((parte) => ({ numero: parte.numero_parte, monto: parte.monto })),
+                /** ¿Contabilidad aprobó lo que propuso el vendedor? `null` si no había propuesta. */
+                pagoSegunVendedor: sigueLaPropuesta(propuesta, fila.condicion_pago),
                 registradoPor: revision?.usuario_nombre ?? null,
                 registradoEn: revision?.created_at ?? null,
                 observacion: revision?.observacion ?? null,

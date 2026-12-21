@@ -1,5 +1,5 @@
 import { dineroLegible } from '../../comun/dinero.ts'
-import { conflicto, noEncontrado, sinPermiso } from '../../comun/errores.ts'
+import { conflicto, ErrorApp, noEncontrado, sinPermiso } from '../../comun/errores.ts'
 import { env } from '../../config/env.ts'
 import type { Db } from '../../db/conexion.ts'
 import type { Almacen } from '../archivos/almacen.ts'
@@ -13,12 +13,14 @@ import * as repo from './correo.repository.ts'
 import {
   componerAsunto,
   componerCuerpo,
+  PLANTILLA_PROFORMA,
   PLANTILLAS_PROVISIONALES,
   type Plantilla,
   type TipoCorreo,
   type VariablesCorreo,
+  type VariablesProforma,
 } from './plantillas.ts'
-import type { MensajeCorreo, TransporteCorreo } from './transporte.ts'
+import type { AdjuntoCorreo, MensajeCorreo, TransporteCorreo } from './transporte.ts'
 
 export interface ConfigCorreo {
   /** Remitente de todos los correos del ERP. */
@@ -292,6 +294,25 @@ export function crearServicioCorreo({
     encolarAvisoBodega,
     enviarPendientes,
     listarDeOrden,
+
+    /**
+     * Envía una proforma en el momento (D40). No pasa por la cola: la cola es de las órdenes, y
+     * aquí el vendedor está esperando la respuesta. Si falla, lo sabe y puede volver a intentarlo.
+     */
+    async enviarProforma(destinatario: string, variables: VariablesProforma, adjunto: AdjuntoCorreo): Promise<void> {
+      try {
+        await transporte.enviar({
+          remitente: config.remitente,
+          destinatario,
+          asunto: componerAsunto(PLANTILLA_PROFORMA, variables),
+          ...componerCuerpo(PLANTILLA_PROFORMA, variables),
+          adjuntos: [adjunto],
+        })
+      } catch (error) {
+        if (env.NODE_ENV !== 'test') console.error(`No se pudo enviar la proforma ${variables.numeroCotizacion}:`, motivoDe(error))
+        throw new ErrorApp(502, 'CORREO_NO_ENVIADO', `No se pudo enviar el correo a ${destinatario}. Intenta de nuevo en unos minutos.`)
+      }
+    },
 
     /** Vuelve a intentar, ahora mismo, un correo que no salió. Uno ya enviado no se repite. */
     async reenviar(usuario: UsuarioSesion, ordenId: number, correoId: number) {

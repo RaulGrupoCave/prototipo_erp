@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { aCentavos, esDecimalValido, normalizarDecimal } from '../../comun/dinero.ts'
 import { esquemaDatosCliente } from '../clientes/clientes.esquemas.ts'
+import { FORMAS_PAGO_PROPUESTAS, MEDIOS_PAGO, TOPE_TECNICO_MESES } from './condiciones.ts'
 
 /** Posi Box: máximo 4 unidades, contando los repetidos (D6). */
 export const MAX_UNIDADES_BOX = 4
@@ -75,9 +76,48 @@ const contenido = {
 /** Vista previa: calcula sin guardar. */
 export const esquemaCalcularCotizacion = z.object(contenido)
 
+const enteroOpcional = (maximo: number, mensaje: string) =>
+  z
+    .number(mensaje)
+    .int(mensaje)
+    .min(1, mensaje)
+    .max(maximo, mensaje)
+    .nullish()
+    .transform((valor) => valor ?? null)
+
+const MESES = 'Indica los meses de crédito con un número entero'
+
+/**
+ * Condiciones comerciales de la proforma. Todas son opcionales. La forma de pago es la que
+ * PROPONE el vendedor: la definitiva la aprueba Contabilidad (D28).
+ */
+const condiciones = z
+  .object({
+    vigenciaDias: enteroOpcional(365, 'La vigencia debe ser un número de días de 1 a 365'),
+    formaPago: z
+      .enum(FORMAS_PAGO_PROPUESTAS, 'Elige contado o crédito')
+      .nullish()
+      .transform((valor) => valor ?? null),
+    creditoMeses: enteroOpcional(TOPE_TECNICO_MESES, MESES),
+    medioPago: z
+      .enum(MEDIOS_PAGO, 'Elige un medio de pago de la lista')
+      .nullish()
+      .transform((valor) => valor ?? null),
+    plazoEntrega: z
+      .string()
+      .trim()
+      .max(120, 'Máximo 120 caracteres')
+      .nullish()
+      .transform((valor) => (valor ? valor : null)),
+  })
+  .refine((datos) => datos.formaPago !== 'CREDITO' || datos.creditoMeses !== null, { path: ['creditoMeses'], message: MESES })
+  // Los meses solo tienen sentido con crédito.
+  .transform((datos) => ({ ...datos, creditoMeses: datos.formaPago === 'CREDITO' ? datos.creditoMeses : null }))
+
 /** Crear o guardar el borrador (PLAN 4.11): contenido + datos del cliente. */
 export const esquemaGuardarCotizacion = z.object({
   cliente: esquemaDatosCliente,
+  condiciones: condiciones.prefault({}),
   observacion: z
     .string()
     .trim()

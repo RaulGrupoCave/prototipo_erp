@@ -28,6 +28,8 @@ export const esquemaDatosCliente = z.object(
       .trim()
       .min(1, 'Ingresa el nombre o la razón social')
       .max(200, 'Máximo 200 caracteres'),
+    /** Persona de contacto; se propone el representante legal que informa el SRI. */
+    contacto: opcional(200),
     direccion: opcional(300),
     ciudad: opcional(100),
     // Obligatorio: ahí se envía la orden de pedido, y el SRI casi nunca lo trae (D8).
@@ -38,7 +40,13 @@ export const esquemaDatosCliente = z.object(
       .min(1, 'Ingresa el correo del cliente')
       .max(254, 'Correo demasiado largo')
       .pipe(z.email('Correo no válido')),
-    telefono: opcional(30),
+    // Obligatorio para guardar la cotización, igual que el correo; el SRI tampoco lo trae.
+    telefono: z
+      .string('Ingresa el teléfono del cliente')
+      .trim()
+      .min(1, 'Ingresa el teléfono del cliente')
+      .max(30, 'Máximo 30 caracteres')
+      .refine((valor) => valor.replace(/\D/g, '').length >= 7, 'Teléfono no válido: escribe al menos 7 dígitos'),
   },
   'Ingresa los datos del cliente',
 )
@@ -47,8 +55,11 @@ export type DatosCliente = z.infer<typeof esquemaDatosCliente>
 
 /**
  * Lo que Contabilidad revisa y corrige al registrar al cliente (PLAN 6.2). La
- * identificación no se cambia: es la que identifica al cliente y ya salió en la orden.
+ * identificación no se cambia: es la que identifica al cliente y ya salió en la orden. El
+ * teléfono es opcional: una orden anterior a que fuera obligatorio puede no tenerlo.
  */
-export const esquemaDatosRegistroCliente = esquemaDatosCliente.omit({ identificacion: true })
+export const esquemaDatosRegistroCliente = esquemaDatosCliente
+  .omit({ identificacion: true })
+  .extend({ telefono: opcional(30) })
 
 export type DatosRegistroCliente = z.infer<typeof esquemaDatosRegistroCliente>

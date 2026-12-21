@@ -1,4 +1,4 @@
-/* Campana del menú: mismo renglón que las demás secciones, con el contador en amarillo de etiqueta. */
+/* Campana del menú: mismo renglón que las demás secciones, con el contador en amarillo de marca. */
 .campana {
   display: flex;
   align-items: center;
@@ -21,6 +21,12 @@
   font-variant-numeric: tabular-nums;
   line-height: 1.5rem;
   text-align: center;
+}
+
+/* En la sección actual el renglón ya es amarillo: el contador se invierte. */
+.menu__enlace--activo .campana__contador {
+  background: var(--tinta);
+  color: var(--etiqueta);
 }
 
 /* Lista de avisos: una hoja por aviso; los que faltan por leer llevan la franja de etiqueta. */

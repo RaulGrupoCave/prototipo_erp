@@ -282,6 +282,7 @@ describe('Cliente: consulta al SRI y cliente existente (4.1–4.4, D8, D23)', ()
         direccion: 'Av. Ficticia 245 y Pasaje B',
         ciudad: 'Sangolquí',
         email: null,
+        representanteLegal: 'Valle Torres Diego Andrés (ejemplo)',
       },
     })
 
@@ -580,7 +581,7 @@ describe('Crear y editar la cotización en borrador (4.2, 4.11, D8, D21)', () =>
     direccion: 'Av. Ficticia 245 y Pasaje B',
     ciudad: 'Sangolquí',
     email: 'Compras@TecValle.cliente.test',
-    telefono: '',
+    telefono: '0220000500',
   }
   let cotizacion: Documento
 
@@ -635,7 +636,7 @@ describe('Crear y editar la cotización en borrador (4.2, 4.11, D8, D21)', () =>
       tipo_identificacion: 'RUC',
       estado: 'PRE_REGISTRO',
       vendedor_id: usuarios.vendedor1,
-      telefono: null,
+      telefono: '0220000500',
       datos_corregidos: false,
       descuento_porcentaje: '0.00',
     })

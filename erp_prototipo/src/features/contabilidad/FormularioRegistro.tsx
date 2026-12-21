@@ -3,7 +3,7 @@ import { useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api, camposDe, ErrorApi, mensajeDe } from '../../shared/api.ts'
 import { Dialogo } from '../../shared/Dialogo.tsx'
-import { formatoDinero, formatoFechaHora } from '../../shared/formato.ts'
+import { formatoDinero, formatoFechaHora, NOMBRE_MEDIO_PAGO, pagoPropuestoLegible } from '../../shared/formato.ts'
 import type { Bodega, CalculoPartes, Contribuyente, DatosSri, RegistroCliente } from '../../shared/tipos.ts'
 import { useRetrasado } from '../../shared/useRetrasado.ts'
 import { puede, useUsuario } from '../auth/sesion.ts'
@@ -14,6 +14,8 @@ import {
   formularioDesde,
   montosDe,
   NOMBRE_CONDICION,
+  partesVacias,
+  sigueLaPropuesta,
 } from './contabilidad.ts'
 import { FormularioBodega } from './FormularioBodega.tsx'
 
@@ -28,7 +30,7 @@ export function FormularioRegistro({ registro }: { registro: RegistroCliente }) 
   const usuario = useUsuario()
   const navegar = useNavigate()
   const consultas = useQueryClient()
-  const { orden, cliente, opciones, limites } = registro
+  const { orden, cliente, opciones, limites, pagoPropuesto } = registro
   const rutaPartes = `/ordenes/${orden.id}/registro-cliente/partes`
 
   const [formulario, setFormulario] = useState<FormularioDeRegistro>(() => formularioDesde(registro))
@@ -99,16 +101,24 @@ export function FormularioRegistro({ registro }: { registro: RegistroCliente }) 
   })
 
   function elegirCondicion(condicion: 'COMPLETO' | 'POR_PARTES') {
-    cambiar((actual) => ({ ...actual, condicionPago: condicion }))
-    if (condicion === 'POR_PARTES' && formulario.partes.length === 0) repartir.mutate(limites.minPartes)
+    // Las cuotas empiezan vacías: se escriben a mano, o se reparten con el botón si son iguales.
+    cambiar((actual) => ({
+      ...actual,
+      condicionPago: condicion,
+      partes: condicion === 'POR_PARTES' && actual.partes.length === 0 ? partesVacias(limites.minPartes) : actual.partes,
+    }))
   }
 
   /** Cambia cuántas partes hay sin tocar los montos ya escritos. */
-  function cambiarNumeroDePartes(numero: number) {
+  function cambiarNumeroDePartes(texto: string) {
+    const numero = Number(texto)
+    if (!Number.isInteger(numero) || numero < limites.minPartes || numero > limites.maxPartes) return false
+    if (numero === formulario.partes.length) return true
     cambiar((actual) => ({
       ...actual,
       partes: Array.from({ length: numero }, (_, indice) => actual.partes[indice] ?? ''),
     }))
+    return true
   }
 
   const consultarSri = useMutation({
@@ -120,6 +130,7 @@ export function FormularioRegistro({ registro }: { registro: RegistroCliente }) 
         direccion: contribuyente.direccion,
         ciudad: contribuyente.ciudad,
         email: contribuyente.email,
+        representanteLegal: contribuyente.representanteLegal,
       })
       setAviso(null)
     },
@@ -130,6 +141,7 @@ export function FormularioRegistro({ registro }: { registro: RegistroCliente }) 
     cambiar((actual) => ({
       ...actual,
       razonSocial: sri.razonSocial,
+      contacto: actual.contacto.trim() === '' ? (sri.representanteLegal ?? '') : actual.contacto,
       direccion: sri.direccion ?? actual.direccion,
       ciudad: sri.ciudad ?? actual.ciudad,
       // El SRI casi nunca trae correo: no se pisa el que ya esté escrito.
@@ -163,6 +175,7 @@ export function FormularioRegistro({ registro }: { registro: RegistroCliente }) 
   const bodegaElegida = opciones.bodegas.find((bodega) => String(bodega.id) === formulario.bodegaId)
   const cambiaVendedor = formulario.vendedorId !== String(registro.vendedor.id)
   const vendedorElegido = opciones.vendedores.find((vendedor) => String(vendedor.id) === formulario.vendedorId)
+  const apruebaPropuesta = sigueLaPropuesta(registro, formulario)
   const esClienteNuevo = cliente.estado === 'PRE_REGISTRO'
 
   return (
@@ -206,6 +219,12 @@ export function FormularioRegistro({ registro }: { registro: RegistroCliente }) 
                       <dt>Dirección</dt>
                       <dd>{[sri.direccion, sri.ciudad].filter(Boolean).join(', ') || '—'}</dd>
                     </div>
+                    {sri.representanteLegal && (
+                      <div>
+                        <dt>Representante legal</dt>
+                        <dd>{sri.representanteLegal}</dd>
+                      </div>
+                    )}
                     <div>
                       <dt>Correo</dt>
                       <dd>{sri.email ?? 'El SRI no lo informa'}</dd>
@@ -254,6 +273,18 @@ export function FormularioRegistro({ registro }: { registro: RegistroCliente }) 
                 {...conError('cliente.razonSocial')}
               />
               {error('cliente.razonSocial')}
+            </div>
+
+            <div className="campo">
+              <label htmlFor={`${id}-contacto`}>Contacto</label>
+              <input
+                id={`${id}-contacto`}
+                autoComplete="off"
+                value={formulario.contacto}
+                onChange={(evento) => campo('contacto')(evento.target.value)}
+                {...conError('cliente.contacto')}
+              />
+              {error('cliente.contacto')}
             </div>
 
             <div className="rejilla rejilla--2">
@@ -394,6 +425,28 @@ export function FormularioRegistro({ registro }: { registro: RegistroCliente }) 
           {/* ── Condición de pago ── */}
           <section className="panel" aria-labelledby={`${id}-titulo-pago`}>
             <h2 id={`${id}-titulo-pago`}>Condición de pago</h2>
+            {pagoPropuesto && (
+              <div className={`mensaje mensaje--${apruebaPropuesta ? 'ok' : 'neutro'}`} role="status">
+                <p>
+                  El vendedor registró: <strong>{pagoPropuestoLegible(pagoPropuesto.formaPago, pagoPropuesto.creditoMeses)}</strong>
+                  {pagoPropuesto.medioPago && <> · {NOMBRE_MEDIO_PAGO[pagoPropuesto.medioPago]}</>}.{' '}
+                  {apruebaPropuesta
+                    ? porPartes
+                      ? 'Define cuántas partes son y el monto de cada una; al registrar al cliente lo apruebas.'
+                      : 'Ya está elegido aquí abajo: al registrar al cliente lo apruebas.'
+                    : 'Lo que hay aquí abajo es distinto: al registrar quedará lo que definas tú.'}
+                </p>
+                {!apruebaPropuesta && (
+                  <button
+                    type="button"
+                    className="boton boton--chico"
+                    onClick={() => elegirCondicion(pagoPropuesto.condicionPago)}
+                  >
+                    Volver a lo que registró el vendedor
+                  </button>
+                )}
+              </div>
+            )}
 
             <fieldset className="campo campo--grupo" {...conError('condicionPago')}>
               <legend>¿Cómo va a pagar el cliente?</legend>
@@ -427,20 +480,23 @@ export function FormularioRegistro({ registro }: { registro: RegistroCliente }) 
                 <div className="partes__controles">
                   <div className="campo">
                     <label htmlFor={`${id}-numeroPartes`}>Número de partes</label>
-                    <select
+                    {/* Se aplica al salir del campo: escribir "24" no debe pasar por 2 partes y borrar montos. */}
+                    <input
+                      key={formulario.partes.length}
                       id={`${id}-numeroPartes`}
-                      className="partes__numero"
-                      value={formulario.partes.length}
-                      onChange={(evento) => cambiarNumeroDePartes(Number(evento.target.value))}
-                    >
-                      {Array.from({ length: limites.maxPartes - limites.minPartes + 1 }, (_, indice) => limites.minPartes + indice).map(
-                        (numero) => (
-                          <option key={numero} value={numero}>
-                            {numero}
-                          </option>
-                        ),
-                      )}
-                    </select>
+                      className="entrada-numero"
+                      type="number"
+                      min={limites.minPartes}
+                      max={limites.maxPartes}
+                      step={1}
+                      defaultValue={formulario.partes.length}
+                      onBlur={(evento) => {
+                        if (!cambiarNumeroDePartes(evento.target.value)) evento.target.value = String(formulario.partes.length)
+                      }}
+                      onKeyDown={(evento) => {
+                        if (evento.key === 'Enter') evento.currentTarget.blur()
+                      }}
+                    />
                   </div>
                   <button
                     type="button"
@@ -581,6 +637,7 @@ export function FormularioRegistro({ registro }: { registro: RegistroCliente }) 
             <strong>{formulario.razonSocial.trim() || 'El cliente'}</strong> quedará registrado y la orden pasará a Finanzas
             {formulario.condicionPago === 'COMPLETO' && <>, con pago completo de {formatoDinero(orden.totalPagar)}</>}
             {porPartes && <>, con pago en {formulario.partes.length} partes</>}.
+            {pagoPropuesto && (apruebaPropuesta ? ' Apruebas la forma de pago que registró el vendedor.' : ' Cambias la forma de pago que registró el vendedor.')}
           </p>
           <p className="campo__ayuda">Después de registrar, estos datos ya no se cambian desde esta pantalla.</p>
           <div className="dialogo__acciones">

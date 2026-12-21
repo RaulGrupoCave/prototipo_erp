@@ -1,29 +1,31 @@
 /*
  * Estilos base del ERP. CSS propio, sin librería de UI (PLAN §5).
  *
- * Lenguaje visual: el de una guía de despacho. Tinta azul marino sobre papel blanco,
- * amarillo de etiqueta SOLO para marcar "esto te toca / aquí estás", y una letra tipo
- * DIN (la de la señalética y las etiquetas de bodega) para títulos y números de documento.
+ * Lenguaje visual: el del logo de Posi. Negro (#000) y amarillo (#f5eb13) de marca,
+ * trazos gruesos y títulos en letra condensada, como el rótulo. El amarillo marca "esto te
+ * toca / aquí estás"; sobre blanco no se lee, así que nunca se usa como color de texto ahí.
+ * Verde y rojo quedan solo para estados (correcto / error).
  * Fuentes del sistema: la aplicación no descarga nada de terceros.
  */
 :root {
-  --tinta: #16213a;
-  --tinta-suave: #56627a;
+  --tinta: #000;
+  --tinta-suave: #575757;
   --papel: #ffffff;
-  --fondo: #edf0f4;
-  --linea: #d3d9e3;
-  --etiqueta: #f2b705;
-  --etiqueta-suave: #fdf3cf;
+  --fondo: #f2f2f2;
+  --linea: #d2d2d2;
+  --etiqueta: #f5eb13;
+  --etiqueta-suave: #fdfbc8;
   --ok: #17794a;
   --ok-suave: #e3f4ea;
   --error: #b3261e;
   --error-suave: #fbe9e7;
-  --foco: #2457d6;
+  --foco: #000;
 
   --fuente: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
   --fuente-rotulo: Bahnschrift, 'DIN Alternate', 'Roboto Condensed', 'Arial Narrow', var(--fuente);
 
   --radio: 6px;
+  --trazo: 2px;
 
   color-scheme: light;
   font: 15px/1.5 var(--fuente);
@@ -52,7 +54,8 @@ h2,
 h3 {
   margin: 0;
   font-family: var(--fuente-rotulo);
-  font-weight: 600;
+  font-weight: 700;
+  font-stretch: 75%;
   line-height: 1.2;
 }
 
@@ -72,6 +75,11 @@ p {
 :focus-visible {
   outline: 3px solid var(--foco);
   outline-offset: 2px;
+}
+
+::selection {
+  background: var(--etiqueta);
+  color: var(--tinta);
 }
 
 /* Números de documento y nombres de usuario: letra de rótulo, cifras alineadas. */
@@ -97,7 +105,7 @@ p {
   justify-content: center;
   min-height: 2.5rem;
   padding: 0 1rem;
-  border: 1px solid var(--tinta);
+  border: var(--trazo) solid var(--tinta);
   border-radius: var(--radio);
   background: var(--papel);
   color: var(--tinta);
@@ -108,7 +116,7 @@ p {
 }
 
 .boton:hover:not(:disabled) {
-  background: var(--fondo);
+  background: var(--etiqueta-suave);
 }
 
 .boton:disabled {
@@ -118,11 +126,12 @@ p {
 
 .boton--principal {
   background: var(--tinta);
-  color: var(--papel);
+  color: var(--etiqueta);
 }
 
 .boton--principal:hover:not(:disabled) {
-  background: #24345a;
+  background: var(--etiqueta);
+  color: var(--tinta);
 }
 
 .boton--chico {
@@ -147,6 +156,7 @@ p {
 }
 
 .enlace:hover {
+  background: var(--etiqueta);
   text-decoration-thickness: 2px;
 }
 
@@ -184,7 +194,7 @@ p {
   width: 100%;
   min-height: 2.5rem;
   padding: 0 0.7rem;
-  border: 1px solid #8b95a8;
+  border: 1px solid #767676;
   border-radius: var(--radio);
   background: var(--papel);
   color: var(--tinta);
@@ -285,7 +295,7 @@ p {
 
 .vacio {
   padding: 2rem 1.25rem;
-  border: 1px dashed #9aa4b6;
+  border: 1px dashed #767676;
   border-radius: var(--radio);
   color: var(--tinta-suave);
 }
@@ -446,7 +456,7 @@ p {
 
 .etiqueta--aviso {
   background: var(--etiqueta-suave);
-  color: #5c4500;
+  color: #454200;
 }
 
 .etiqueta--ok {
@@ -469,11 +479,11 @@ p {
   border-radius: var(--radio);
   background: var(--papel);
   color: var(--tinta);
-  box-shadow: 0 18px 50px rgb(22 33 58 / 0.35);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.35);
 }
 
 .dialogo::backdrop {
-  background: rgb(22 33 58 / 0.55);
+  background: rgb(0 0 0 / 0.6);
 }
 
 .dialogo__titulo {

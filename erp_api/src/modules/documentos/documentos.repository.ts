@@ -1,11 +1,15 @@
 import type { Db } from '../../db/conexion.ts'
 import type { Totales } from '../cotizaciones/calculo.ts'
+import { aCondiciones, type Condiciones } from '../cotizaciones/condiciones.ts'
 
 /** Producto de la orden con lo que necesitan los PDF: precio de venta, costo acordado y proveedor. */
 export interface ProductoDeOrden {
   productoId: number
   sku: string
   nombre: string
+  /** Descripción e imagen del catálogo, copiadas al aprobar la cotización. */
+  descripcion: string | null
+  imagenUrl: string | null
   /** Unidades; dentro de una box, unidades por cada box. */
   cantidad: number
   /** Precio de venta con IVA. */
@@ -38,6 +42,7 @@ export interface DatosOrden {
   fecha: Date
   cotizacionNumero: string
   observacion: string | null
+  condiciones: Condiciones
   descuentoPorcentaje: string
   ivaPorcentaje: string
   totales: Totales
@@ -45,12 +50,13 @@ export interface DatosOrden {
     tipoIdentificacion: string
     identificacion: string
     nombre: string
+    contacto: string | null
     direccion: string | null
     ciudad: string | null
     email: string
     telefono: string | null
   }
-  vendedor: { id: number; nombre: string; email: string }
+  vendedor: { id: number; nombre: string; email: string; telefono: string | null }
   items: LineaItemDeOrden[]
   boxes: LineaBoxDeOrden[]
   /** PDF de cliente / vendedor ya generado, si lo hay. */
@@ -80,9 +86,16 @@ export async function leerOrden(db: Db, ordenId: number): Promise<DatosOrden | u
       'o.archivo_pdf_id',
       'c.numero as cotizacion_numero',
       'c.observacion',
+      'c.vigencia_dias',
+      'c.forma_pago',
+      'c.credito_meses',
+      'c.medio_pago',
+      'c.plazo_entrega',
+      'o.cotizacion_id',
       'cl.tipo_identificacion',
       'cl.identificacion',
       'cl.razon_social',
+      'cl.contacto',
       'cl.direccion',
       'cl.ciudad',
       'cl.email as cliente_email',
@@ -90,12 +103,13 @@ export async function leerOrden(db: Db, ordenId: number): Promise<DatosOrden | u
       'v.id as vendedor_id',
       'v.nombre as vendedor_nombre',
       'v.email as vendedor_email',
+      'v.telefono as vendedor_telefono',
     ])
     .where('o.id', '=', ordenId)
     .executeTakeFirst()
   if (!cabecera) return undefined
 
-  const [boxes, items, documentos] = await Promise.all([
+  const [boxes, items, documentos, fichas] = await Promise.all([
     db
       .selectFrom('erp.orden_boxes')
       .select(['id', 'tipo', 'nombre', 'cantidad', 'precio_unitario', 'total_linea', 'descuento_linea'])
@@ -129,12 +143,22 @@ export async function leerOrden(db: Db, ordenId: number): Promise<DatosOrden | u
       .where('orden_id', '=', ordenId)
       .orderBy('id')
       .execute(),
+    // La descripción y la imagen quedaron en la cotización aprobada, que ya no cambia.
+    db
+      .selectFrom('erp.cotizacion_items')
+      .select(['producto_id', 'descripcion', 'imagen_url'])
+      .where('cotizacion_id', '=', cabecera.cotizacion_id)
+      .execute(),
   ])
+
+  const fichaDe = new Map(fichas.map((ficha) => [ficha.producto_id, ficha]))
 
   const aProducto = (fila: (typeof items)[number]): ProductoDeOrden => ({
     productoId: fila.producto_id,
     sku: fila.sku,
     nombre: fila.nombre,
+    descripcion: fichaDe.get(fila.producto_id)?.descripcion ?? null,
+    imagenUrl: fichaDe.get(fila.producto_id)?.imagen_url ?? null,
     cantidad: fila.cantidad,
     precioUnitario: fila.precio_unitario,
     costoUnitario: fila.costo_unitario,
@@ -152,6 +176,7 @@ export async function leerOrden(db: Db, ordenId: number): Promise<DatosOrden | u
     fecha: cabecera.created_at,
     cotizacionNumero: cabecera.cotizacion_numero,
     observacion: cabecera.observacion,
+    condiciones: aCondiciones(cabecera),
     descuentoPorcentaje: cabecera.descuento_porcentaje,
     ivaPorcentaje: cabecera.iva_porcentaje,
     totales: {
@@ -165,12 +190,18 @@ export async function leerOrden(db: Db, ordenId: number): Promise<DatosOrden | u
       tipoIdentificacion: cabecera.tipo_identificacion,
       identificacion: cabecera.identificacion,
       nombre: cabecera.razon_social,
+      contacto: cabecera.contacto,
       direccion: cabecera.direccion,
       ciudad: cabecera.ciudad,
       email: cabecera.cliente_email,
       telefono: cabecera.telefono,
     },
-    vendedor: { id: cabecera.vendedor_id, nombre: cabecera.vendedor_nombre, email: cabecera.vendedor_email },
+    vendedor: {
+      id: cabecera.vendedor_id,
+      nombre: cabecera.vendedor_nombre,
+      email: cabecera.vendedor_email,
+      telefono: cabecera.vendedor_telefono,
+    },
     items: items
       .filter((fila) => fila.box_id === null)
       .map((fila) => ({

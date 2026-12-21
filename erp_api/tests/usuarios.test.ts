@@ -128,6 +128,7 @@ describe('Admin: alta de usuarios con varios roles (3.5)', () => {
           username: datos.username,
           nombre: datos.nombre,
           email: datos.email,
+          telefono: null,
           activo: true,
           roles: ['CONTABILIDAD', 'FINANZAS'],
         },

@@ -144,11 +144,12 @@ export async function sembrar(db: Db, opciones: OpcionesSiembra = {}): Promise<R
       const password_hash = requerido(hashPorUsuario, usuario.username, 'el hash del usuario')
       const fila = await trx
         .insertInto('erp.usuarios')
-        .values({ username: usuario.username, email: usuario.email, nombre: usuario.nombre, password_hash })
+        .values({ username: usuario.username, email: usuario.email, nombre: usuario.nombre, telefono: usuario.telefono, password_hash })
         .onConflict((oc) =>
           oc.column('username').doUpdateSet({
             email: usuario.email,
             nombre: usuario.nombre,
+            telefono: usuario.telefono,
             password_hash,
             activo: true,
             intentos_fallidos: 0,

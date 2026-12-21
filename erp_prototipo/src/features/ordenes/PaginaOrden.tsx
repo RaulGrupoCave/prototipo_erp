@@ -4,7 +4,7 @@ import { NoEncontrada } from '../../app/guardas.tsx'
 import { api, ErrorApi, mensajeDe } from '../../shared/api.ts'
 import { BotonDescarga } from '../../shared/BotonDescarga.tsx'
 import { DetalleDocumento } from '../../shared/DetalleDocumento.tsx'
-import { estadoLegible, formatoFechaHora } from '../../shared/formato.ts'
+import { estadoLegible, formatoFechaHora, pagoPropuestoLegible } from '../../shared/formato.ts'
 import type { DetalleOrden } from '../../shared/tipos.ts'
 import { useAvisoDeNavegacion } from '../../shared/useAvisoDeNavegacion.ts'
 import { puede, useUsuario } from '../auth/sesion.ts'
@@ -105,6 +105,14 @@ export function PaginaOrden() {
       )}
 
       <DetalleDocumento documento={orden} />
+
+      {!orden.registro && orden.pagoPropuesto && (
+        <p className="mensaje mensaje--neutro documento__siguiente">
+          Forma de pago registrada por el vendedor:{' '}
+          <strong>{pagoPropuestoLegible(orden.pagoPropuesto.formaPago, orden.pagoPropuesto.creditoMeses)}</strong>. Falta que
+          Contabilidad la apruebe.
+        </p>
+      )}
 
       {orden.registro && (
         <div className="documento__siguiente">

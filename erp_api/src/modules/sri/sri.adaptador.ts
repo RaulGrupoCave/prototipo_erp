@@ -10,6 +10,8 @@ export interface DatosSri {
   ciudad: string | null
   /** El servicio público del SRI normalmente NO devuelve correo: el vendedor lo ingresa (D8). */
   email: string | null
+  /** Representante legal (solo sociedades): se propone como persona de contacto. */
+  representanteLegal: string | null
   /** Respuesta original, tal como llegó; se guarda en `clientes.sri_raw`. */
   respuesta: ValorJson
 }

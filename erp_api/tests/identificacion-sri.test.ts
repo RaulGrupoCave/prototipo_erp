@@ -69,6 +69,7 @@ describe('Servicio de consulta al SRI: validación, errores y caché (4.4)', () 
     direccion: null,
     ciudad: null,
     email: null,
+    representanteLegal: null,
     respuesta: null,
   }
 

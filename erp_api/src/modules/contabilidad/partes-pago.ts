@@ -11,7 +11,8 @@ export type CondicionPago = (typeof CONDICIONES_PAGO)[number]
 
 /** Una sola parte es un pago completo: "por partes" empieza en dos. */
 export const MIN_PARTES = 2
-export const MAX_PARTES = 12
+/** No es una regla de negocio: cuántas partes hay lo decide Contabilidad. Solo limita el tamaño de la petición. */
+export const MAX_PARTES = 999
 
 /**
  * Reparte el total en `numeroPartes` montos iguales. Los centavos que no se pueden
@@ -62,7 +63,7 @@ export type CondicionValidada =
 /**
  * Revisa la condición de pago que definió Contabilidad:
  * - `COMPLETO`: un solo pago por el total; no lleva partes (las que lleguen se ignoran).
- * - `POR_PARTES`: de 2 a 12 partes, cada una mayor que cero, que sumen el total de la orden.
+ * - `POR_PARTES`: al menos 2 partes, cada una mayor que cero, que sumen el total de la orden.
  */
 export function validarCondicionDePago(
   total: string,
@@ -72,7 +73,7 @@ export function validarCondicionDePago(
   if (condicion === 'COMPLETO') return { valida: true, partes: [] }
 
   if (montos.length < MIN_PARTES || montos.length > MAX_PARTES) {
-    return { valida: false, campos: { partes: `Un pago por partes lleva de ${MIN_PARTES} a ${MAX_PARTES} partes` } }
+    return { valida: false, campos: { partes: `Un pago por partes lleva al menos ${MIN_PARTES} partes` } }
   }
 
   const campos: Record<string, string> = {}

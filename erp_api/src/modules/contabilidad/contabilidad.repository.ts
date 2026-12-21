@@ -7,6 +7,7 @@ export function obtenerParaRegistro(db: Db, ordenId: number) {
     .selectFrom('erp.ordenes_pedido as o')
     .innerJoin('erp.clientes as cl', 'cl.id', 'o.cliente_id')
     .innerJoin('erp.usuarios as v', 'v.id', 'o.vendedor_id')
+    .innerJoin('erp.cotizaciones as c', 'c.id', 'o.cotizacion_id')
     .select([
       'o.id',
       'o.numero',
@@ -15,10 +16,14 @@ export function obtenerParaRegistro(db: Db, ordenId: number) {
       'o.created_at',
       'o.vendedor_id',
       'v.nombre as vendedor_nombre',
+      'c.forma_pago',
+      'c.credito_meses',
+      'c.medio_pago',
       'o.cliente_id',
       'cl.tipo_identificacion as cliente_tipo_identificacion',
       'cl.identificacion as cliente_identificacion',
       'cl.razon_social as cliente_razon_social',
+      'cl.contacto as cliente_contacto',
       'cl.direccion as cliente_direccion',
       'cl.ciudad as cliente_ciudad',
       'cl.email as cliente_email',
@@ -41,6 +46,16 @@ export function bloquearOrden(trx: Db, id: number) {
     .where('id', '=', id)
     .forUpdate()
     .executeTakeFirst()
+}
+
+/** Lo que el vendedor propuso en la cotización de la orden. */
+export function leerPagoPropuesto(db: Db, ordenId: number) {
+  return db
+    .selectFrom('erp.ordenes_pedido as o')
+    .innerJoin('erp.cotizaciones as c', 'c.id', 'o.cotizacion_id')
+    .select(['c.forma_pago', 'c.credito_meses', 'c.medio_pago'])
+    .where('o.id', '=', ordenId)
+    .executeTakeFirstOrThrow()
 }
 
 /** OP_ENVIADA → OP_CLIENTE_REGISTRADO, con lo que definió Contabilidad (PLAN 6.4). */

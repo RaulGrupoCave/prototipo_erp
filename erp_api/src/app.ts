@@ -157,7 +157,13 @@ export function crearApp({
   rutasCorreo(app, { servicio: servicioCorreo, guardas })
 
   rutasCotizaciones(app, {
-    servicio: crearServicioCotizaciones({ db, catalogo, clientes: servicioClientes, correo: servicioCorreo }),
+    servicio: crearServicioCotizaciones({
+      db,
+      catalogo,
+      clientes: servicioClientes,
+      correo: servicioCorreo,
+      documentos: servicioDocumentos,
+    }),
     guardas,
   })
   rutasOrdenes(app, { servicio: crearServicioOrdenes({ db }), guardas })

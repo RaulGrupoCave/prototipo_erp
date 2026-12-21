@@ -20,6 +20,30 @@ export interface VariablesCorreo {
   encargadoNombre: string
 }
 
+/** Datos que puede usar el correo con el que el vendedor envía una proforma. */
+export interface VariablesProforma {
+  numeroCotizacion: string
+  clienteNombre: string
+  vendedorNombre: string
+  vendedorEmail: string
+  /** Total ya con formato (`$1.234,50`). */
+  totalPagar: string
+}
+
+/**
+ * Correo de la proforma (D40), también PROVISIONAL. No está en `erp.plantillas_correo`: esa
+ * tabla es de los correos de una orden, y una cotización todavía no la tiene.
+ */
+export const PLANTILLA_PROFORMA: Plantilla = {
+  asunto: 'Proforma {{numeroCotizacion}} - Posi',
+  cuerpoHtml: [
+    '<p>Estimado/a {{clienteNombre}}:</p>',
+    '<p>Adjuntamos la proforma <strong>{{numeroCotizacion}}</strong>, por un total de <strong>{{totalPagar}}</strong> (IVA incluido).</p>',
+    '<p>Para cualquier consulta, escriba a su vendedor, {{vendedorNombre}}: {{vendedorEmail}}.</p>',
+    '<p>Gracias por su interés.<br>Posi</p>',
+  ].join('\n'),
+}
+
 /**
  * Plantillas PROVISIONALES (PLAN 5.4): se usan hasta recibir los formatos definitivos.
  * `pnpm db:seed` las carga en `erp.plantillas_correo`; para cambiarlas basta editar esa
@@ -27,12 +51,12 @@ export interface VariablesCorreo {
  */
 export const PLANTILLAS_PROVISIONALES: Record<TipoCorreo, Plantilla> = {
   ORDEN_CLIENTE: {
-    asunto: 'Orden de pedido {{numeroOrden}} - Positronics',
+    asunto: 'Orden de pedido {{numeroOrden}} - Posi',
     cuerpoHtml: [
       '<p>Estimado/a {{clienteNombre}}:</p>',
       '<p>Adjuntamos su orden de pedido <strong>{{numeroOrden}}</strong>, por un total de <strong>{{totalPagar}}</strong> (IVA incluido).</p>',
       '<p>Su vendedor, {{vendedorNombre}}, queda atento a cualquier consulta.</p>',
-      '<p>Gracias por su compra.<br>Positronics</p>',
+      '<p>Gracias por su compra.<br>Posi</p>',
     ].join('\n'),
   },
   ORDEN_VENDEDOR: {
@@ -41,16 +65,16 @@ export const PLANTILLAS_PROVISIONALES: Record<TipoCorreo, Plantilla> = {
       '<p>Hola, {{vendedorNombre}}:</p>',
       '<p>Se generó la orden de pedido <strong>{{numeroOrden}}</strong> para {{clienteNombre}}, por un total de <strong>{{totalPagar}}</strong> (IVA incluido).</p>',
       '<p>Adjuntamos como respaldo el mismo PDF que recibió el cliente.</p>',
-      '<p>Positronics ERP</p>',
+      '<p>Posi ERP</p>',
     ].join('\n'),
   },
   ORDEN_PROVEEDOR: {
-    asunto: 'Orden de pedido {{numeroOrden}} - Positronics',
+    asunto: 'Orden de pedido {{numeroOrden}} - Posi',
     cuerpoHtml: [
       '<p>Estimados {{proveedorNombre}}:</p>',
       '<p>Adjuntamos la orden de pedido <strong>{{numeroOrden}}</strong> con los productos solicitados y el precio acordado.</p>',
       '<p>Al emitir su factura, por favor escriban el número de orden <strong>{{numeroOrden}}</strong> en el campo «Información adicional».</p>',
-      '<p>Gracias.<br>Positronics</p>',
+      '<p>Gracias.<br>Posi</p>',
     ].join('\n'),
   },
   // Se envía cuando Finanzas aprueba el despacho (D13, Fase 7).
@@ -60,7 +84,7 @@ export const PLANTILLAS_PROVISIONALES: Record<TipoCorreo, Plantilla> = {
       '<p>Hola, {{encargadoNombre}}:</p>',
       '<p>Finanzas aprobó el despacho de la orden de pedido <strong>{{numeroOrden}}</strong> ({{clienteNombre}}) desde {{bodegaNombre}}.</p>',
       '<p>Ya puedes prepararla y registrar la guía y el transportista en el ERP.</p>',
-      '<p>Positronics ERP</p>',
+      '<p>Posi ERP</p>',
     ].join('\n'),
   },
 }
@@ -70,8 +94,10 @@ export const TIPOS_DE_CORREO = Object.keys(PLANTILLAS_PROVISIONALES) as TipoCorr
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 const escaparHtml = (texto: string) => texto.replace(/[&<>"']/g, (caracter) => ESCAPES[caracter] ?? caracter)
 
+type Variables = VariablesCorreo | VariablesProforma
+
 /** Cambia cada `{{variable}}` por su valor. Una variable que no existe queda vacía. */
-function reemplazar(texto: string, variables: VariablesCorreo, transformar: (valor: string) => string): string {
+function reemplazar(texto: string, variables: Variables, transformar: (valor: string) => string): string {
   const valores: Record<string, string | undefined> = { ...variables }
   return texto.replace(/\{\{\s*(\w+)\s*\}\}/g, (_todo, nombre: string) => transformar(valores[nombre] ?? ''))
 }
@@ -92,14 +118,14 @@ function aTextoPlano(html: string): string {
 }
 
 /** Asunto de un correo. Se le quitan los saltos de línea: un asunto es un solo renglón. */
-export function componerAsunto(plantilla: Plantilla, variables: VariablesCorreo): string {
+export function componerAsunto(plantilla: Plantilla, variables: Variables): string {
   return reemplazar(plantilla.asunto, variables, (valor) => valor)
     .replace(/[\r\n]+/g, ' ')
     .trim()
 }
 
 /** Cuerpo del correo en HTML (con los datos escapados) y en texto plano. */
-export function componerCuerpo(plantilla: Plantilla, variables: VariablesCorreo): { html: string; texto: string } {
+export function componerCuerpo(plantilla: Plantilla, variables: Variables): { html: string; texto: string } {
   const html = reemplazar(plantilla.cuerpoHtml, variables, escaparHtml)
   return { html, texto: aTextoPlano(html) }
 }

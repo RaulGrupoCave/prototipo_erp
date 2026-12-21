@@ -7,6 +7,7 @@ export interface FilaUsuario {
   username: string
   nombre: string
   email: string
+  telefono: string | null
   activo: boolean
   intentos_fallidos: number
   ultimo_login: Date | null
@@ -17,7 +18,7 @@ export interface FilaUsuario {
 // Nunca se selecciona `password_hash`: el hash no sale de la base hacia la API.
 function consultaUsuarios(id?: number) {
   return sql<FilaUsuario>`
-    SELECT u.id, u.username, u.nombre, u.email, u.activo, u.intentos_fallidos, u.ultimo_login, u.created_at,
+    SELECT u.id, u.username, u.nombre, u.email, u.telefono, u.activo, u.intentos_fallidos, u.ultimo_login, u.created_at,
       COALESCE((
         SELECT array_agg(r.codigo ORDER BY r.id)
         FROM erp.usuario_roles ur
@@ -49,7 +50,7 @@ export async function existeUsername(db: Db, username: string): Promise<boolean>
 
 export async function insertarUsuario(
   db: Db,
-  datos: { username: string; nombre: string; email: string; password_hash: string },
+  datos: { username: string; nombre: string; email: string; telefono: string | null; password_hash: string },
 ): Promise<number> {
   const fila = await db.insertInto('erp.usuarios').values(datos).returning('id').executeTakeFirstOrThrow()
   return fila.id
@@ -58,7 +59,7 @@ export async function insertarUsuario(
 export async function actualizarUsuario(
   db: Db,
   id: number,
-  cambios: { nombre?: string; email?: string; activo?: boolean; password_hash?: string; intentos_fallidos?: number },
+  cambios: { nombre?: string; email?: string; telefono?: string | null; activo?: boolean; password_hash?: string; intentos_fallidos?: number },
 ): Promise<void> {
   await db.updateTable('erp.usuarios').set(cambios).where('id', '=', id).execute()
 }

@@ -26,6 +26,14 @@ const email = z
   .max(254, 'Correo demasiado largo')
   .pipe(z.email('Correo no válido'))
 
+// Opcional: sale en la proforma de las cotizaciones que haga este usuario.
+const telefono = z
+  .string()
+  .trim()
+  .max(30, 'Máximo 30 caracteres')
+  .nullish()
+  .transform((valor) => (valor ? valor : null))
+
 const password = z
   .string('Ingresa una contraseña')
   .min(CONTRASENA_MIN, `Mínimo ${CONTRASENA_MIN} caracteres`)
@@ -37,12 +45,13 @@ const roles = z
   .min(1, 'Elige al menos un rol')
   .transform((lista) => [...new Set(lista)])
 
-export const esquemaCrearUsuario = z.object({ username, nombre, email, password, roles })
+export const esquemaCrearUsuario = z.object({ username, nombre, email, telefono, password, roles })
 
 /** El nombre de usuario no se cambia. La contraseña solo se envía si se quiere cambiar. */
 export const esquemaEditarUsuario = z.object({
   nombre,
   email,
+  telefono,
   roles,
   activo: z.boolean('Indica si el usuario está activo'),
   password: password.optional(),

@@ -1,4 +1,4 @@
-# Prototipo ERP Positronics
+# Prototipo ERP Posi
 
 Prototipo de ERP web: cotización → orden de pedido → registro de cliente → aprobación de despacho → despacho, más la recepción de facturas de proveedor por correo.
 

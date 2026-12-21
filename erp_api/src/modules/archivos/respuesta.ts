@@ -2,7 +2,7 @@ import type { FastifyReply } from 'fastify'
 import type { ArchivoGuardado } from './almacen.ts'
 
 /** Responde con un archivo para descargar. Nunca se guarda en caché: lleva datos de la orden. */
-export function enviarArchivo(respuesta: FastifyReply, archivo: ArchivoGuardado) {
+export function enviarArchivo(respuesta: FastifyReply, archivo: Omit<ArchivoGuardado, 'id'>) {
   return (
     respuesta
       .header('Content-Type', archivo.mime)
