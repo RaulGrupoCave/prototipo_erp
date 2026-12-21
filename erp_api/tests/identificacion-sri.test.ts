@@ -131,7 +131,7 @@ describe('Servicio de consulta al SRI: validación, errores y caché (4.4)', () 
   })
 })
 
-describe('Adaptador real del SRI (formato conocido del servicio público; sin validar contra el servicio)', () => {
+describe('Adaptador real del SRI (con respuestas simuladas en el formato del servicio público)', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   const json = (cuerpo: unknown, estado = 200) =>
@@ -199,6 +199,11 @@ describe('Adaptador real del SRI (formato conocido del servicio público; sin va
     expect(separarDireccion('AZUAY / CUENCA / EL SAGRARIO / CALLE LARGA 1-23 Y BORRERO')).toEqual({
       ciudad: 'CUENCA',
       direccion: 'CALLE LARGA 1-23 Y BORRERO',
+    })
+    // La barra sin espacios es parte de la dirección ("S/N" = sin número), no un separador.
+    expect(separarDireccion('PICHINCHA / RUMIÑAHUI / SANGOLQUÍ / AV. GENERAL ENRIQUEZ S/N')).toEqual({
+      ciudad: 'RUMIÑAHUI',
+      direccion: 'AV. GENERAL ENRIQUEZ S/N',
     })
     expect(separarDireccion('Calle sin formato 123')).toEqual({ ciudad: null, direccion: 'Calle sin formato 123' })
     expect(separarDireccion(null)).toEqual({ ciudad: null, direccion: null })

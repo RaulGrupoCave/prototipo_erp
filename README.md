@@ -74,7 +74,7 @@ La respuesta trae cada mensaje completo (asunto, texto y el PDF adjunto en base6
 - Los textos de los correos están en la tabla `erp.plantillas_correo` (los carga `pnpm db:seed`); son provisionales, igual que el diseño del PDF.
 - Ajustes opcionales en `.env`: `CORREO_REMITENTE`, `CORREO_MAX_INTENTOS`, `CORREO_REINTENTO_SEGUNDOS`, `ALMACENAMIENTO_DIR` y, para un servidor de correo real, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` y `SMTP_SEGURO`.
 
-**SRI:** por defecto es un SRI de ejemplo (`SRI_MODO=mock`) que no sale a internet. Conoce a los clientes de ejemplo y a dos contribuyentes ficticios que aún no son clientes: `1799900064001` y `1710000058001` (este trae correo). `SRI_MODO=real` usa el servicio público del SRI, que **todavía no está validado** (ver `MEMORY.md`, T34).
+**SRI:** por defecto es un SRI de ejemplo (`SRI_MODO=mock`) que no sale a internet. Conoce a los clientes de ejemplo y a dos contribuyentes ficticios que aún no son clientes: `1799900064001` y `1710000058001` (este trae correo). `SRI_MODO=real` usa el servicio público del SRI, validado el 2026-12-21 (ver `MEMORY.md`, T34); al cambiar `.env` hay que reiniciar la API.
 
 ## Registrar al cliente (Contabilidad)
 

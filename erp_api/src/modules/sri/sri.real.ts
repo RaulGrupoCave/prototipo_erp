@@ -4,10 +4,10 @@ import { type AdaptadorSri, SriNoDisponible } from './sri.adaptador.ts'
 /**
  * Servicio público de consulta de RUC del SRI ("SRI en línea").
  *
- * ⚠ PENDIENTE DE VALIDAR (PLAN 0.3): el servicio no respondió desde el equipo de
- * desarrollo, así que las rutas y los nombres de los campos son los conocidos del
- * servicio público y NO se han probado contra una respuesta real. Por eso la lectura
- * es defensiva y el modo por defecto es `mock`.
+ * Validado contra el servicio el 2026-12-21 (PLAN 0.3) con RUC de sociedades y de una
+ * entidad pública. Es el servicio interno de la web del SRI, sin documentación ni garantía
+ * de estabilidad: por eso la lectura es defensiva y el modo por defecto es `mock`.
+ * Ojo al diagnosticar: a `curl` no le contesta (queda en espera); a Node y al navegador, sí.
  *
  * - Solo se consulta por RUC. Para una cédula se prueba el RUC de persona natural
  *   (cédula + `001`); si no tiene RUC, el vendedor escribe los datos a mano.
@@ -24,7 +24,7 @@ export function crearSriReal({ urlBase, timeoutMs }: { urlBase: string; timeoutM
     } catch {
       throw new SriNoDisponible('El SRI no respondió a tiempo')
     }
-    // El servicio contesta 404 (o un cuerpo vacío) cuando el RUC no existe.
+    // El servicio contesta 204 (se acepta también 404 o un cuerpo vacío) cuando el RUC no existe.
     if (respuesta.status === 404 || respuesta.status === 204) return undefined
     if (!respuesta.ok) throw new SriNoDisponible(`El SRI respondió ${respuesta.status}`)
 
@@ -88,10 +88,13 @@ function establecimientoMatriz(valor: ValorJson | undefined): Objeto | null {
   return lista.find((e) => texto(e.matriz)?.toUpperCase() === 'SI') ?? lista[0] ?? null
 }
 
-/** `"PICHINCHA / QUITO / IÑAQUITO / AV. EJEMPLO 123"` → ciudad `QUITO`, dirección `AV. EJEMPLO 123`. */
+/**
+ * `"PICHINCHA / QUITO / IÑAQUITO / AV. EJEMPLO S/N"` → ciudad `QUITO`, dirección `AV. EJEMPLO S/N`.
+ * Solo separa la barra rodeada de espacios; la de "S/N" es parte de la dirección.
+ */
 export function separarDireccion(completa: string | null): { direccion: string | null; ciudad: string | null } {
   if (!completa) return { direccion: null, ciudad: null }
-  const partes = completa.split('/').map((parte) => parte.trim()).filter(Boolean)
+  const partes = completa.split(/\s+\/\s+/).map((parte) => parte.trim()).filter(Boolean)
   if (partes.length < 4) return { direccion: completa, ciudad: null }
   return { ciudad: partes[1] ?? null, direccion: partes.slice(3).join(' / ') }
 }
